@@ -92,122 +92,14 @@
       </div>
 
       <div class="prancha-trilho">
-        <figure class="prancha" aria-label="Desenho de uma casa sendo construída em cinco etapas">
+        <figure class="prancha" aria-label="Maquete 3D de uma casa sendo construída conforme a rolagem: fundação, estrutura, alvenaria, cobertura, acabamento e entrega">
+          <!-- A casa 3D (js/casa3d.js) é desenhada na <canvas>. As imagens são a capa enquanto ela carrega
+               e a alternativa para quem não tem 3D. -->
           <div class="prancha__area">
-            <svg class="desenho" viewBox="0 0 640 520" role="img" aria-hidden="true" data-desenho>
-              <defs>
-                <pattern id="tijolo" width="20" height="10" patternUnits="userSpaceOnUse">
-                  <rect width="20" height="10" fill="#c8673a"/>
-                  <path d="M0 9.5H20M0 4.5H20M10 0V4.5M0 4.5V9.5M20 4.5V9.5" stroke="#9e4a26" stroke-width="1" fill="none"/>
-                </pattern>
-                <pattern id="telha" width="16" height="12" patternUnits="userSpaceOnUse">
-                  <rect width="16" height="12" fill="#3a3a38"/>
-                  <path d="M0 11.5H16M8 0V11.5" stroke="#262624" stroke-width="1"/>
-                </pattern>
-                <linearGradient id="vidro" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#8fa3ad"/><stop offset="1" stop-color="#4f626c"/>
-                </linearGradient>
-                <clipPath id="recorte"><rect width="640" height="520"/></clipPath>
-              </defs>
-
-              <!-- Céu e terreno: sempre visíveis -->
-              <rect class="ceu" width="640" height="440" fill="#f2f2f0"/>
-              <rect class="ceu-noite" width="640" height="440" fill="#2a2d33"/>
-              <path d="M0 440H640V520H0Z" fill="#8a7a66"/>
-              <path d="M0 440H640" stroke="#141414" stroke-width="2"/>
-
-              <!-- 1. Fundação -->
-              <g class="et et1" style="--n:4">
-                <path class="p surge" style="--k:0" d="M100 440H540V462H100Z" fill="#6c5d4c"/>
-                <g class="p cresce" style="--k:1" fill="#9b968d">
-                  <rect x="118" y="440" width="40" height="20"/><rect x="300" y="440" width="40" height="20"/><rect x="482" y="440" width="40" height="20"/>
-                </g>
-                <rect class="p cresce" style="--k:2" x="104" y="428" width="432" height="14" fill="#b4afa5"/>
-                <path class="p surge" style="--k:3" d="M104 428H536" stroke="#141414" stroke-width="1.5"/>
-              </g>
-
-              <!-- Grua: entra com a estrutura e sai no acabamento -->
-              <g class="grua" fill="none" stroke="#fe6903" stroke-width="3">
-                <path d="M586 440V70M600 440V70M586 400L600 360M600 360L586 320M586 320L600 280M600 280L586 240M586 240L600 200M600 200L586 160M586 160L600 120M600 120L586 80"/>
-                <path d="M380 70H630M380 84H600M400 70L420 84M440 70L460 84M480 70L500 84M520 70L540 84M560 70L580 84"/>
-                <path d="M593 70V40L630 70" />
-                <path class="cabo" d="M430 84V150" stroke="#141414" stroke-width="1.5"/>
-                <rect x="616" y="70" width="18" height="22" fill="#141414" stroke="none"/>
-              </g>
-
-              <!-- 2. Estrutura: pilares crescem, vigas e laje encaixam -->
-              <g class="et et2" style="--n:6" fill="#a9a59c">
-                <rect class="p cresce" style="--k:0" x="112" y="300" width="18" height="128"/>
-                <rect class="p cresce" style="--k:0.4" x="311" y="300" width="18" height="128"/>
-                <rect class="p cresce" style="--k:0.8" x="510" y="300" width="18" height="128"/>
-                <rect class="p cai" style="--k:2" x="104" y="288" width="432" height="14"/>
-                <rect class="p cresce" style="--k:3" x="112" y="176" width="18" height="112"/>
-                <rect class="p cresce" style="--k:3.4" x="311" y="176" width="18" height="112"/>
-                <rect class="p cresce" style="--k:3.8" x="510" y="176" width="18" height="112"/>
-                <rect class="p cai" style="--k:5" x="104" y="164" width="432" height="14"/>
-              </g>
-
-              <!-- Andaime: entra com a alvenaria e sai no acabamento -->
-              <g class="andaime" fill="none" stroke="#5b5b57" stroke-width="2">
-                <path d="M90 440V150M70 440V150M70 400H90M70 340H90M70 280H90M70 220H90M70 160H90M70 400L90 340M90 340L70 280M70 280L90 220M90 220L70 160"/>
-                <path d="M62 300H98M62 176H98" stroke-width="4" stroke="#8a6a3c"/>
-              </g>
-
-              <!-- 3. Alvenaria: fiadas sobem de baixo para cima -->
-              <g class="et et3" style="--n:9" fill="url(#tijolo)">
-                <path class="p cresce" style="--k:0" d="M130 396H311V428H130ZM329 396H510V428H329Z"/>
-                <path class="p cresce" style="--k:1" d="M130 364H311V396H130ZM329 364H510V396H329Z"/>
-                <path class="p cresce" style="--k:2" d="M130 332H311V364H130ZM329 332H510V364H329Z"/>
-                <path class="p cresce" style="--k:3" d="M130 302H311V332H130ZM329 302H510V332H329Z"/>
-                <path class="p cresce" style="--k:4" d="M130 260H311V288H130ZM329 260H510V288H329Z"/>
-                <path class="p cresce" style="--k:5" d="M130 232H311V260H130ZM329 232H510V260H329Z"/>
-                <path class="p cresce" style="--k:6" d="M130 204H311V232H130ZM329 204H510V232H329Z"/>
-                <path class="p cresce" style="--k:7" d="M130 178H311V204H130ZM329 178H510V204H329Z"/>
-                <!-- vãos de portas e janelas -->
-                <path class="p surge" style="--k:8" fill="#3b3b39" d="M156 336H206V428H156ZM232 338H292V392H232ZM350 330H490V400H350ZM150 202H296V262H150ZM350 196H490V288H350Z"/>
-              </g>
-
-              <!-- 4. Cobertura: tesouras e telhado descem -->
-              <g class="et et4" style="--n:4">
-                <path class="p surge" style="--k:0" d="M96 166L320 76L544 166M150 166L320 98L490 166M200 166L320 120L440 166M320 76V166M210 166L265 120M430 166L375 120" fill="none" stroke="#8a6a3c" stroke-width="3"/>
-                <path class="p cai" style="--k:1" d="M84 170L320 74L320 92L104 178Z" fill="url(#telha)"/>
-                <path class="p cai" style="--k:2" d="M556 170L320 74L320 92L536 178Z" fill="url(#telha)"/>
-                <path class="p cai" style="--k:2.6" d="M104 166H536V178H104Z" fill="url(#telha)"/>
-                <path class="p cai" style="--k:2.6" d="M320 92L536 170H104Z" fill="#e9e6e0"/>
-                <path class="p surge" style="--k:3" d="M84 170L320 74L556 170" fill="none" stroke="#141414" stroke-width="5" stroke-linejoin="round"/>
-              </g>
-
-              <!-- 5. Acabamento: reboco, pintura, esquadrias e jardim -->
-              <g class="et et5" style="--n:6">
-                <path class="p surge" style="--k:0" fill="#fbfaf7" d="M104 178H536V428H104Z M156 336V428H206V336Z M232 338V392H292V338Z M350 330V400H490V330Z M150 202V262H296V202Z M350 196V288H490V196Z" fill-rule="evenodd"/>
-                <path class="p surge" style="--k:0.5" d="M104 288H536V300H104Z" fill="#141414"/>
-                <path class="p surge" style="--k:1" fill="#d9d6cf" d="M329 178H536V288H329Z M350 196V288H490V196Z" fill-rule="evenodd"/>
-                <g class="p surge" style="--k:2">
-                  <path d="M232 338H292V392H232ZM350 330H490V400H350ZM150 202H296V262H150ZM350 196H490V288H350Z" fill="url(#vidro)"/>
-                  <path d="M262 338V392M396 330V400M444 330V400M223 202V262M396 196V288M444 196V288" stroke="#141414" stroke-width="3"/>
-                  <path d="M232 338H292V392H232ZM350 330H490V400H350ZM150 202H296V262H150ZM350 196H490V288H350Z" fill="none" stroke="#141414" stroke-width="3"/>
-                </g>
-                <g class="p surge" style="--k:3">
-                  <path d="M156 336H206V428H156Z" fill="#8a5a33" stroke="#141414" stroke-width="3"/>
-                  <circle cx="196" cy="384" r="3" fill="#141414"/>
-                </g>
-                <path class="p surge" style="--k:4" d="M500 300H536V428H500Z" fill="#fe6903"/>
-                <g class="p surge" style="--k:5">
-                  <path d="M150 440L130 520H232L212 440Z" fill="#d9d3c7"/>
-                  <path d="M0 440H128L118 470H0ZM230 440H640V470H222Z" fill="#6f8f4e"/>
-                  <circle cx="106" cy="428" r="16" fill="#4f6e35"/><circle cx="250" cy="430" r="12" fill="#4f6e35"/>
-                  <circle cx="552" cy="426" r="18" fill="#4f6e35"/><circle cx="578" cy="432" r="12" fill="#5f7e43"/>
-                </g>
-              </g>
-
-              <!-- Final: as luzes acendem, a casa está pronta -->
-              <g class="luzes">
-                <path d="M232 338H292V392H232ZM350 330H490V400H350ZM150 202H296V262H150ZM350 196H490V288H350Z" fill="#ffd59a"/>
-                <path d="M262 338V392M396 330V400M444 330V400M223 202V262M396 196V288M444 196V288" stroke="#141414" stroke-width="3"/>
-                <path d="M232 338H292V392H232ZM350 330H490V400H350ZM150 202H296V262H150ZM350 196H490V288H350Z" fill="none" stroke="#141414" stroke-width="3"/>
-                <circle cx="218" cy="350" r="5" fill="#ffd59a"/>
-              </g>
-            </svg>
+            <img class="casa__foto visivel" data-casa-foto src="img/casa/etapa-0-1280.webp" srcset="img/casa/etapa-0-640.webp 640w, img/casa/etapa-0-1280.webp 1280w" sizes="(max-width: 900px) 92vw, 40rem" width="1280" height="1040" alt="" decoding="async" fetchpriority="high">
+            <img class="casa__foto" data-casa-foto sizes="(max-width: 900px) 92vw, 40rem" width="1280" height="1040" alt="" decoding="async">
+            <noscript><img class="casa__foto visivel" src="img/casa/etapa-5-1280.webp" width="1280" height="1040" alt=""></noscript>
+            <canvas class="casa__tela" data-casa-tela aria-hidden="true"></canvas>
           </div>
           <ol class="prancha__etapas" aria-hidden="true" data-marcadores>
             <li>Fundação</li><li>Estrutura</li><li>Alvenaria</li><li>Cobertura</li><li>Acabamento</li>

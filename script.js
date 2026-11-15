@@ -108,13 +108,24 @@ function criarImagem(foto, alt, { sizes = '100vw', lazy = true, classe = '' } = 
   return img;
 }
 
-/** Um único laço de rolagem para todo o site (barato: roda no máximo uma vez por quadro). */
+/** Um único laço para todo o site, no ritmo da tela (no máximo uma vez por quadro).
+    aoRolar: roda quando a página rolou ou mudou de tamanho.
+    aoAnimar: roda a cada quadro só enquanto alguma função devolver true (ex.: a casa 3D alcançando a rolagem). */
 const aoRolar = [];
+const aoAnimar = [];
 let quadroAgendado = false;
-function agendar() {
+let rolou = true;
+function agendar(motivo) {
+  if (motivo !== 'animar') rolou = true;
   if (quadroAgendado) return;
   quadroAgendado = true;
-  requestAnimationFrame(() => { quadroAgendado = false; aoRolar.forEach((fn) => fn()); });
+  requestAnimationFrame((agora) => {
+    quadroAgendado = false;
+    if (rolou) { rolou = false; aoRolar.forEach((fn) => fn()); }
+    let continua = false;
+    aoAnimar.forEach((fn) => { if (fn(agora)) continua = true; });
+    if (continua) agendar('animar');
+  });
 }
 window.addEventListener('scroll', agendar, { passive: true });
 window.addEventListener('resize', agendar);
@@ -134,42 +145,154 @@ function preencherEmpresa() {
   $$('[data-ano]').forEach((el) => { el.textContent = new Date().getFullYear(); });
 }
 
-/* ---------- Abertura: a casa sobe enquanto as fases passam pela tela ----------
-   A página rola livre. Cada fase (texto) controla uma etapa do desenho: quando
-   o texto atravessa o meio da tela, a etapa correspondente é desenhada. */
+/* ---------- Abertura: a casa é construída conforme a rolagem ----------
+   A rolagem vira um número, a "etapa" (0 a 6): 1 fundação, 2 estrutura, 3 alvenaria, 4 cobertura,
+   5 acabamento, 6 entrega. Cada etapa começa quando o texto dela chega à linha de leitura e termina
+   quando chega o texto seguinte; rolar para cima desfaz a obra.
+   Quem desenha a etapa:
+   - a casa 3D (js/casa3d.js), carregada só depois que a página já apareceu;
+   - ou, sem 3D (aparelho fraco, economia de dados, movimento reduzido), uma imagem pronta por etapa. */
 function iniciarObraViva() {
   const raiz = $('[data-obra-viva]');
   if (!raiz) return;
   const fases = $$('.fase', raiz);
   const marcadores = $$('[data-marcadores] li', raiz);
+  const prancha = $('.prancha', raiz);
+  const abertura = $('.abertura', raiz);
+  const fotos = $$('[data-casa-foto]', raiz);
+  let tela = $('[data-casa-tela]', raiz);
+  const umaColuna = window.matchMedia('(max-width: 900px)');
+  const pedido = new URLSearchParams(window.location.search).get('casa'); // teste: ?casa=foto | alto | medio | baixo
 
-  if (movimentoReduzido.matches) {
-    document.documentElement.classList.add('no-movimento');
-    marcadores.forEach((m) => m.classList.add('feita'));
-    return;
-  }
+  /* --- Medidas: lidas uma vez e guardadas; a rolagem depois só consulta window.scrollY --- */
+  let ancoras = [];   // [posição da rolagem, etapa]
+  let faixas = [];    // [topo, base] de cada texto, na página
+  let fim = 0, linha = 0, remedir = true;
+  const medir = () => {
+    const y = window.scrollY, h = window.innerHeight;
+    linha = h * (umaColuna.matches ? 0.7 : 0.55);                // linha de leitura
+    faixas = fases.map((f) => { const r = f.getBoundingClientRect(); return [r.top + y, r.bottom + y]; });
+    const raizR = raiz.getBoundingClientRect();
+    fim = raizR.bottom + y;
+    // a obra só começa quando a casa já está à vista (no celular ela fica abaixo do título)
+    const topoCasa = umaColuna.matches ? abertura.getBoundingClientRect().bottom + y : raizR.top + y;
+    const inicio = Math.max(0, topoCasa + prancha.offsetHeight * 0.55 - h);
+    ancoras = [[inicio, 0], [faixas[0][0] - linha, 0.3]];
+    for (let i = 1; i < faixas.length; i++) ancoras.push([faixas[i][0] - linha, i]);
+    const ultima = faixas[faixas.length - 1];
+    ancoras.push([ultima[0] - linha + (ultima[1] - ultima[0]) * 0.45, faixas.length]);
+    for (let i = 1; i < ancoras.length; i++) ancoras[i][0] = Math.max(ancoras[i][0], ancoras[i - 1][0] + 1);
+    if (casa) casa.redimensionar();
+  };
+  const etapaDaRolagem = (y) => {
+    if (y <= ancoras[0][0]) return 0;
+    for (let i = 1; i < ancoras.length; i++) {
+      const [y1, e1] = ancoras[i];
+      if (y < y1) { const [y0, e0] = ancoras[i - 1]; return e0 + ((y - y0) / (y1 - y0)) * (e1 - e0); }
+    }
+    return ancoras[ancoras.length - 1][1];
+  };
 
+  /* --- Imagens prontas: capa enquanto o 3D carrega e alternativa leve quando não há 3D --- */
+  const fonteFoto = (k) => ({ src: `img/casa/etapa-${k}-1280.webp`, srcset: `img/casa/etapa-${k}-640.webp 640w, img/casa/etapa-${k}-1280.webp 1280w` });
+  let etapaFoto = 0, camada = 0;
+  const mostrarFoto = (k) => {
+    if (k === etapaFoto) return;
+    etapaFoto = k;
+    const pre = new Image();
+    pre.onload = () => {
+      if (etapaFoto !== k) return;                                // já pediram outra etapa
+      const nova = fotos[camada ^= 1];
+      Object.assign(nova, { srcset: pre.srcset, src: pre.src });
+      nova.classList.add('visivel');
+      fotos[camada ^ 1].classList.remove('visivel');
+    };
+    Object.assign(pre, { sizes: fotos[0].sizes }, fonteFoto(k));
+  };
+
+  /* --- Casa 3D --- */
+  let casa = null, etapa = 0, carregando = false;
+  const desligar3D = () => {
+    if (!casa) return;
+    casa.destruir();
+    casa = null;
+    const nova = tela.cloneNode();                                // o contexto gráfico foi liberado: a tela antiga não serve mais
+    tela.replaceWith(nova);
+    tela = nova;
+    prancha.classList.remove('prancha--3d');
+    etapaFoto = -1;
+    mostrarFoto(Math.ceil(etapa));
+  };
+  const carregar3D = () => {
+    if (carregando || casa || !tela || movimentoReduzido.matches || pedido === 'foto') return;
+    if (!window.WebGL2RenderingContext || (navigator.connection && navigator.connection.saveData)) return;
+    carregando = true;
+    const forcado = ['alto', 'medio', 'baixo'].includes(pedido);
+    const montar = () => import('./js/casa3d.js')
+      .then((m) => m.criarCasa3D(tela, {
+        nivel: forcado ? pedido : m.escolherNivel(),
+        adaptar: !forcado,
+        exigirGpu: !forcado,
+        aoDesistir: (motivo) => { console.info(`[R3] Casa 3D desligada (${motivo}); ficam as imagens.`); desligar3D(); },
+      }))
+      .then((nova) => {
+        carregando = false;
+        if (movimentoReduzido.matches) { nova.destruir(); return; }
+        casa = nova;
+        casa.definir(etapa, true);
+        casa.desenhar();
+        prancha.classList.add('prancha--3d');
+        agendar();
+      })
+      .catch((erro) => { carregando = false; console.info('[R3] Casa 3D indisponível; ficam as imagens.', erro); });
+    // espera a página terminar de carregar e o navegador ficar livre: o 3D nunca atrasa o resto
+    const livre = () => (window.requestIdleCallback ? window.requestIdleCallback(montar, { timeout: 1500 }) : setTimeout(montar, 200));
+    if (document.readyState === 'complete') livre(); else window.addEventListener('load', livre, { once: true });
+  };
+
+  /* --- A cada rolagem: etapa, marcadores e textos (só mexe na página quando algo muda) --- */
+  const ativas = fases.map(() => false);
+  let feitas = -1, atual = -2;
   const atualizar = () => {
-    const altura = window.innerHeight;
-    if (raiz.getBoundingClientRect().bottom < 0) return;          // seção já passou
-    const linha = altura * (window.innerWidth <= 900 ? 0.7 : 0.55); // ponto de leitura
-    let atual = -1;
-    fases.forEach((fase, i) => {
-      const r = fase.getBoundingClientRect();
-      // 0 quando o topo do texto chega na linha de leitura, 1 quando metade dele passou
-      const t = limitar((linha - r.top) / (r.height * 0.45));
-      if (i < 5) {
-        raiz.style.setProperty(`--t${i + 1}`, t.toFixed(3));
-        marcadores[i].classList.toggle('feita', t >= 1);
-      } else {
-        raiz.style.setProperty('--tf', t.toFixed(3));
-      }
-      if (t > 0) atual = i;
-      fase.classList.toggle('ativa', r.top < linha && r.bottom > altura * 0.2);
+    if (remedir) { remedir = false; medir(); }
+    const y = window.scrollY, h = window.innerHeight;
+    if (y > fim + h) return;                                      // a abertura já ficou para trás
+    etapa = etapaDaRolagem(y);
+    if (casa) casa.definir(etapa); else mostrarFoto(Math.ceil(etapa - 0.001));
+
+    const nFeitas = Math.min(Math.floor(etapa + 0.001), marcadores.length);
+    const nAtual = etapa > 0 && etapa < marcadores.length ? Math.floor(etapa) : -1;
+    if (nFeitas !== feitas || nAtual !== atual) {
+      feitas = nFeitas; atual = nAtual;
+      marcadores.forEach((m, i) => { m.classList.toggle('feita', i < feitas); m.classList.toggle('atual', i === atual); });
+    }
+    faixas.forEach(([topo, base], i) => {
+      const ativa = topo - y < linha && base - y > h * 0.2;
+      if (ativa !== ativas[i]) { ativas[i] = ativa; fases[i].classList.toggle('ativa', ativa); }
     });
-    marcadores.forEach((m, i) => m.classList.toggle('atual', i === atual && atual < 5));
   };
   aoRolar.push(atualizar);
+  aoAnimar.push((agora) => (casa ? casa.quadro(agora) : false));
+
+  window.addEventListener('resize', () => { remedir = true; });
+  if (window.ResizeObserver) new ResizeObserver(() => { remedir = true; agendar(); }).observe(raiz);
+  window.addEventListener('load', () => { remedir = true; agendar(); }, { once: true });
+
+  const semMovimento = () => {
+    document.documentElement.classList.toggle('no-movimento', movimentoReduzido.matches);
+    if (movimentoReduzido.matches) desligar3D(); else if (perto) carregar3D();
+  };
+  movimentoReduzido.addEventListener('change', semMovimento);
+  if (movimentoReduzido.matches) document.documentElement.classList.add('no-movimento');
+
+  // o 3D só é pedido quando a abertura está na tela ou perto dela
+  let perto = false;
+  if (window.IntersectionObserver) {
+    new IntersectionObserver((entradas) => {
+      perto = entradas[0].isIntersecting;
+      if (perto) carregar3D();
+    }, { rootMargin: '60% 0px' }).observe(raiz);
+  }
   atualizar();
 }
 

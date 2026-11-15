@@ -46,8 +46,6 @@
 
   --ease: cubic-bezier(.22, 1, .36, 1);
 
-  /* Etapas do desenho (0 a 1). Sem JavaScript, o desenho aparece completo. */
-  --t1: 1; --t2: 1; --t3: 1; --t4: 1; --t5: 1; --tf: 1;
 }
 
 /* ---------- 2. Base ---------- */
@@ -161,9 +159,8 @@ svg { width: 1.2em; height: 1.2em; flex: none; }
 
 
 /* ---------- 5. Abertura + obra subindo ----------
-   A página rola normalmente. O desenho fica preso ao lado (sticky) enquanto os
-   textos das fases passam; cada fase que entra na tela constrói uma parte da casa. */
-.js .obra-viva { --t1: 0; --t2: 0; --t3: 0; --t4: 0; --t5: 0; --tf: 0; }
+   A página rola normalmente. A casa fica presa ao lado (sticky) enquanto os
+   textos das fases passam; a rolagem constrói a casa (ver iniciarObraViva no script.js). */
 
 .obra-viva {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: clamp(2rem, 6vw, 6rem);
@@ -185,9 +182,13 @@ svg { width: 1.2em; height: 1.2em; flex: none; }
   border: 1.5px solid var(--tinta); background: var(--papel); border-radius: var(--raio);
   overflow: hidden;
 }
-.prancha__area { position: relative; aspect-ratio: 640 / 520; }
-.desenho { width: 100%; height: 100%; }
-.et1 { --t: var(--t1); } .et2 { --t: var(--t2); } .et3 { --t: var(--t3); } .et4 { --t: var(--t4); } .et5 { --t: var(--t5); }
+.prancha__area { position: relative; aspect-ratio: 640 / 520; overflow: hidden; background: #eeefef; }
+/* Casa: imagens prontas (capa e alternativa sem 3D) e, por cima, a tela do 3D */
+.casa__foto, .casa__tela { position: absolute; inset: 0; width: 100%; height: 100%; }
+.casa__foto { object-fit: cover; opacity: 0; transition: opacity .45s var(--ease); }
+.casa__foto.visivel { opacity: 1; }
+.casa__tela { opacity: 0; transition: opacity .6s var(--ease); }
+.prancha--3d .casa__tela { opacity: 1; }
 .prancha__etapas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--tinta); font-size: .8125rem; font-stretch: 85%; }
 .prancha__etapas li { padding: .55rem .25rem; text-align: center; transition: background-color .3s, color .3s; }
 .prancha__etapas li + li { border-left: 1px solid var(--tinta); }
@@ -425,7 +426,6 @@ a.canal:hover { background: #2e2e2c; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .js .obra-viva { --t1: 1; --t2: 1; --t3: 1; --t4: 1; --t5: 1; --tf: 1; }
   .fase { opacity: 1; }
   .abertura__dica { display: none; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
@@ -438,20 +438,6 @@ a.canal:hover { background: #2e2e2c; }
   .fase{justify-content:center;min-height:55svh;padding-bottom:calc(var(--doca-h) + 1.5rem)}
   .prancha{max-width:min(100%,calc(38svh*1.23))}
 }
-
-/* ---------- v6: casa sendo erguida peça por peça ----------
-   Cada grupo (etapa) tem --n peças; cada peça tem sua ordem --k.
-   --a vai de 0 a 1 quando chega a vez daquela peça. */
-.desenho .p { --a: clamp(0, calc(var(--t) * var(--n) - var(--k, 0)), 1); opacity: clamp(0, calc(var(--a) * 4), 1); }
-.desenho .cresce { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--a)); }
-.desenho .cai { transform: translateY(calc((1 - var(--a)) * -48px)); opacity: var(--a); }
-.desenho .surge { transform: translateY(calc((1 - var(--a)) * 8px)); opacity: var(--a); }
-.desenho .grua { --in: clamp(0, calc(var(--t2) * 5), 1); --out: clamp(0, calc(var(--t5) * 4 - 2), 1);
-  opacity: calc(var(--in) * (1 - var(--out))); transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--in)); }
-.desenho .andaime { opacity: calc(clamp(0, calc(var(--t3) * 6), 1) * (1 - clamp(0, calc(var(--t5) * 4 - 2), 1))); }
-.desenho .ceu-noite { opacity: calc(var(--tf) * .9); }
-.desenho .luzes { opacity: var(--tf); }
-.prancha__area { overflow: hidden; }
 
 /* ---------- v6: processo anima conforme a rolagem ---------- */
 .passos { position: relative; border-top-color: var(--linha); }

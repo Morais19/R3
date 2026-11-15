@@ -1,15 +1,19 @@
 # Site R3 Construções
 
-Conceito: **o site como uma prancha de obra**. No topo, a casa é erguida peça por peça
-conforme a rolagem (fundação → estrutura → alvenaria → cobertura → acabamento) e vira a foto
-da casa pronta, com as luzes acesas. A navegação é uma doca embaixo, com uma régua que mostra o quanto da página
-já foi percorrido. O rodapé é o carimbo da prancha.
+Conceito: **o site como uma prancha de obra**. No topo, uma maquete 3D de uma casa contemporânea é
+construída conforme a rolagem (fundação → estrutura → alvenaria → cobertura → acabamento) e termina
+entregue, ao entardecer, com as luzes acesas. Rolar para cima desfaz a obra. A navegação é uma doca
+embaixo, com uma régua que mostra o quanto da página já foi percorrido. O rodapé é o carimbo da prancha.
 
 ## Arquivos
 - `index.html`: a página (textos e fotos fixas)
 - `style.css`: o visual (cores, fontes e tamanhos no topo, em `:root`)
 - `script.js`: **dados da empresa e lista de obras** no topo do arquivo
+- `js/casa3d.js`: a **casa 3D** da abertura (medidas, peças e ordem da obra)
+- `js/three.r3.min.js`: biblioteca three.js, só com as partes que a casa usa (não editar)
+- `img/casa/`: uma imagem pronta por etapa (capa enquanto o 3D carrega e alternativa sem 3D)
 - `img/`: logo e imagens · `fonts/`: fonte Archivo (já reduzida) · `favicon.ico`: ícone da aba
+- `ferramentas/`: apoio para manutenção; **não precisa ir para a hospedagem**
 
 ## Cores
 Preto da logo, branco e laranja. O laranja aparece só onde há ação (botão "Pedir orçamento",
@@ -25,10 +29,34 @@ As fotos fixas (fim do desenho no topo, serviços e empresa) ficam no `index.htm
 
 ## Testar no computador
 VS Code → extensão **Live Server** → botão direito no `index.html` → **Open with Live Server**.
+Abrindo o `index.html` com duplo clique o site funciona, mas a casa 3D não carrega (o navegador
+bloqueia módulos em arquivos locais): aparecem só as imagens das etapas.
+
+## Casa 3D da abertura
+A rolagem vira um número, a **etapa** (0 a 6), e a casa é desenhada naquele ponto da obra:
+1 fundação · 2 estrutura · 3 alvenaria · 4 cobertura · 5 acabamento · 6 entrega.
+- A conta da etapa fica em `script.js` (`iniciarObraViva`); a casa fica em `js/casa3d.js`.
+- A casa só é carregada depois que a página já apareceu. Até lá (e em quem não tem 3D) aparece a
+  imagem da etapa, de `img/casa/`.
+- Sem 3D ficam só as imagens, trocando a cada etapa: navegador sem WebGL, computador sem placa de
+  vídeo, economia de dados ligada ou "reduzir movimento" ligado no sistema.
+- A qualidade se ajusta ao aparelho (três níveis: `alto`, `medio`, `baixo`) e cai sozinha se a
+  rolagem não ficar fluida.
+
+**Testar um modo específico:** acrescente ao endereço `?casa=alto`, `?casa=medio`, `?casa=baixo`
+(força o nível) ou `?casa=foto` (só as imagens).
+
+**Mudar a casa:** em `js/casa3d.js`, procure por `MODELO`. Cada peça é uma linha
+`peca(material, [x0, x1, y0, y1, z0, z1], [entra, pronta], opções)`, com medidas em metros e os
+tempos na escala das etapas (ex.: `[2.0, 2.4]` = sobe durante o começo da alvenaria). As cores da
+pintura são `BRANCO` e `CINZA`, no começo do modelo.
+
+**Depois de mudar a casa, gere as imagens de novo:** abra `ferramentas/capas.html` pelo Live Server,
+baixe os 14 arquivos e salve em `img/casa/`.
 
 ## Publicar na Hostinger
 hPanel → **Gerenciador de arquivos** → `public_html` → envie `index.html`, `style.css`, `script.js`,
-`favicon.ico` e as pastas `img` e `fonts`.
+`favicon.ico` e as pastas `img`, `fonts` e `js`.
 
 ## Dados de cada obra
 Em `script.js`, cada item de `OBRAS` tem:

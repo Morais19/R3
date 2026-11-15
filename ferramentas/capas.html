@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>R3 — gerar as imagens das etapas</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem; max-width: 60rem; }
+  /* a tela tem o tamanho da imagem maior (1280 x 1040) e aparece reduzida pela metade */
+  canvas { width: 1280px; height: 1040px; transform: scale(.5); transform-origin: top left; margin: 0 -640px -520px 0; outline: 2px solid #141414; display: block; }
+  ul { padding-left: 1.2rem; } a { color: #b04600; }
+</style>
+<h1>Imagens das etapas da casa</h1>
+<p>Esta página tira uma "foto" da casa 3D no fim de cada etapa. As fotos são a capa enquanto o 3D carrega e a
+  alternativa para quem não tem 3D. Gere de novo sempre que mudar a casa em <code>js/casa3d.js</code> e salve os
+  arquivos em <code>img/casa/</code>. Abra pelo Live Server (não funciona com duplo clique no arquivo).</p>
+<canvas id="tela"></canvas>
+<p id="estado">Montando a casa…</p>
+<ul id="lista"></ul>
+<script type="module">
+  import { criarCasa3D } from '../js/casa3d.js';
+  const estado = document.getElementById('estado');
+  const lista = document.getElementById('lista');
+  const tela = document.getElementById('tela');
+  const reduzir = (larg, alt) => new Promise((ok) => {
+    const c = document.createElement('canvas');
+    c.width = larg; c.height = alt;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(tela, 0, 0, larg, alt);          // precisa ser logo depois de desenhar a casa
+    c.toBlob(ok, 'image/webp', 0.8);
+  });
+  try {
+    const casa = await criarCasa3D(tela, { nivel: 'alto', adaptar: false, exigirGpu: false });
+    for (let etapa = 0; etapa <= 6; etapa++) {
+      casa.definir(etapa, true);
+      casa.desenhar();
+      const grandes = reduzir(1280, 1040), pequenas = reduzir(640, 520);
+      for (const [nome, blob] of [[`etapa-${etapa}-1280.webp`, await grandes], [`etapa-${etapa}-640.webp`, await pequenas]]) {
+        const li = document.createElement('li');
+        const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: nome, textContent: nome });
+        li.append(a, ` (${Math.round(blob.size / 1024)} KB)`);
+        lista.append(li);
+      }
+    }
+    estado.textContent = 'Pronto. Clique em cada arquivo para baixar e salve em img/casa/.';
+    window.capasProntas = lista.children.length;
+  } catch (erro) {
+    estado.textContent = `Não foi possível montar a casa 3D neste navegador: ${erro.message}`;
+    window.capasProntas = -1;
+  }
+</script>
+</html>
