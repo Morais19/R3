@@ -10,8 +10,8 @@
    lê estes dois campos. Mudar o número direto no index.html não adianta, este arquivo
    escreve por cima do que estiver lá. */
 const EMPRESA = {
-  whatsapp: '556199933579',             // 55 + DDD + número, só dígitos (vale para WhatsApp e ligação)
-  whatsappTexto: '(61) 9993-3579',      // como o número aparece escrito no site
+  whatsapp: '5561900000000',            // 55 + DDD + número, só dígitos (vale para WhatsApp e ligação)
+  whatsappTexto: '(61) 9 0000-0000',     // como o número aparece escrito no site
   email: 'contato@r3construcoes.com.br',
   instagram: '@r3construcoes',
   instagramUrl: 'https://www.instagram.com/r3construcoes',
@@ -153,7 +153,7 @@ function preencherEmpresa() {
    5 acabamento, 6 entrega. Cada etapa começa quando o texto dela chega à linha de leitura e termina
    quando chega o texto seguinte; rolar para cima desfaz a obra.
    Quem desenha a etapa:
-   - a casa 3D (js/casa3d.js), carregada só depois que a página já apareceu;
+   - a casa 3D (casa3d.js, nesta mesma pasta), carregada só depois que a página já apareceu;
    - ou, sem 3D (aparelho fraco, economia de dados, movimento reduzido), uma imagem pronta por etapa. */
 function iniciarObraViva() {
   const raiz = $('[data-obra-viva]');
@@ -231,7 +231,7 @@ function iniciarObraViva() {
     if (!window.WebGL2RenderingContext || (navigator.connection && navigator.connection.saveData)) return;
     carregando = true;
     const forcado = ['alto', 'medio', 'baixo'].includes(pedido);
-    const montar = () => import('./js/casa3d.js')
+    const montar = () => import('./casa3d.js')
       .then((m) => m.criarCasa3D(tela, {
         nivel: forcado ? pedido : m.escolherNivel(),
         adaptar: !forcado,
