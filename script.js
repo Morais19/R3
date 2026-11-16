@@ -6,9 +6,12 @@
    ========================================================= */
 'use strict';
 
+/* O telefone fica SÓ aqui: o site inteiro (contato, rodapé, botões de WhatsApp e "Ligar")
+   lê estes dois campos. Mudar o número direto no index.html não adianta, este arquivo
+   escreve por cima do que estiver lá. */
 const EMPRESA = {
-  whatsapp: '5561900000000',            // 55 + DDD + número, só dígitos
-  whatsappTexto: '(61) 9 0000-0000',
+  whatsapp: '556199933579',             // 55 + DDD + número, só dígitos (vale para WhatsApp e ligação)
+  whatsappTexto: '(61) 9993-3579',      // como o número aparece escrito no site
   email: 'contato@r3construcoes.com.br',
   instagram: '@r3construcoes',
   instagramUrl: 'https://www.instagram.com/r3construcoes',
@@ -47,14 +50,6 @@ const OBRAS = [
     ['unsplash:1768677903496-becc4be07258', 'Armação de ferragem da laje'],
     ['unsplash:1600596542815-ffad4c1539a9', 'Fachada branca com piscina'],
   ] },
-  { titulo: 'Casa térrea', tipo: 'Residencial', local: 'Valparaíso de Goiás',
-    cliente: 'Família Ribeiro', area: '142 m²', duracao: '7 meses', entrega: '2024',
-    descricao: 'Casa de três quartos em lote de condomínio, com fachada em madeira e pé-direito duplo na sala.',
-    servicos: ['Fundação', 'Estrutura', 'Alvenaria', 'Cobertura', 'Acabamento'],
-    fotos: [
-    ['unsplash:1628744448840-55bdb2497bd4', 'Casa térrea moderna com detalhes em madeira'],
-    ['unsplash:1531834685032-c34bf0d84c77', 'Equipe trabalhando na estrutura'],
-  ] },
   { titulo: 'Edifício comercial', tipo: 'Comercial', local: 'Luziânia-GO',
     cliente: 'Grupo [empresa]', area: '1.150 m²', duracao: '18 meses', entrega: '2025',
     descricao: 'Prédio de três pavimentos com lojas no térreo e salas comerciais nos andares de cima.',
@@ -63,6 +58,14 @@ const OBRAS = [
     ['unsplash:1602757115429-b4190ae087be', 'Edifício comercial em construção, com guindaste'],
     ['unsplash:1536895058696-a69b1c7ba34f', 'Pavimentos em construção'],
     ['unsplash:1599707254554-027aeb4deacd', 'Guindaste ao lado do prédio'],
+  ] },
+  { titulo: 'Sede administrativa', tipo: 'Comercial', local: 'Valparaíso de Goiás',
+    cliente: '[empresa]', area: '620 m²', duracao: '10 meses', entrega: '2024',
+    descricao: 'Prédio de escritórios com dois pavimentos, fachada em vidro e estacionamento para clientes.',
+    servicos: ['Fundação', 'Estrutura', 'Alvenaria', 'Cobertura', 'Instalações', 'Fachada'],
+    fotos: [
+    ['unsplash:1763887427912-18fc57f4cb88', 'Prédio de escritórios com janelas amplas e árvores na frente'],
+    ['unsplash:1531834685032-c34bf0d84c77', 'Equipe trabalhando na estrutura'],
   ] },
   { titulo: 'Reforma de cozinha', tipo: 'Reforma', local: 'Luziânia-GO',
     cliente: 'Família Costa', area: '24 m²', duracao: '45 dias', entrega: '2025',
@@ -136,8 +139,8 @@ function preencherEmpresa() {
   $$('[data-link]').forEach((a) => {
     const tipo = a.dataset.link;
     if (tipo === 'whatsapp') Object.assign(a, { href: linkZap(a.dataset.msg || EMPRESA.mensagemPadrao), target: '_blank', rel: 'noopener' });
+    if (tipo === 'telefone') a.href = `tel:+${EMPRESA.whatsapp}`;
     if (tipo === 'email') a.href = `mailto:${EMPRESA.email}`;
-    if (tipo === 'rota') a.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(EMPRESA.mapa)}`;
     if (tipo === 'instagram') Object.assign(a, { href: EMPRESA.instagramUrl, target: '_blank', rel: 'noopener' });
   });
   const mapa = $('[data-mapa]');
@@ -337,6 +340,36 @@ function iniciarDoca() {
     links.classList.toggle('aberto', aberto);
   };
   botao.addEventListener('click', () => abrir(botao.getAttribute('aria-expanded') !== 'true'));
+
+  // Se a doca completa não couber na tela (notebook com zoom, escala do Windows, fonte maior),
+  // usa o mesmo layout do celular: botão Menu + WhatsApp + Orçamento.
+  const celular = matchMedia('(max-width: 960px)');
+  const ajustarLargura = () => {
+    if (celular.matches) { doca.classList.remove('compacta'); return; }
+    doca.classList.remove('compacta');
+    const cabe = doca.scrollWidth <= doca.clientWidth + 1 && doca.offsetWidth <= window.innerWidth - 24;
+    doca.classList.toggle('compacta', !cabe);
+    if (cabe) abrir(false);
+  };
+  ajustarLargura();
+  window.addEventListener('resize', ajustarLargura);
+  if (document.fonts) document.fonts.ready.then(ajustarLargura);
+  // Celular: a doca some no topo da página (a abertura já tem os botões) e enquanto o teclado
+  // está aberto num campo do formulário (senão ela sobe junto com o teclado e cobre o campo).
+  const toque = matchMedia('(pointer: coarse)');
+  let digitando = false;
+  const recolher = () => {
+    const mobile = celular.matches || doca.classList.contains('compacta');
+    const noTopo = mobile && window.scrollY < Math.min(window.innerHeight * 0.35, 260);
+    const esconder = (noTopo || digitando) && links.classList.contains('aberto') === false;
+    doca.classList.toggle('doca--recolhida', esconder);
+    if (esconder) doca.setAttribute('inert', ''); else doca.removeAttribute('inert');
+  };
+  aoRolar.push(recolher);
+  const ehCampo = (el) => el && el.matches && el.matches('input:not([type=radio]), textarea, select');
+  document.addEventListener('focusin', (e) => { if (toque.matches && ehCampo(e.target)) { digitando = true; recolher(); } });
+  document.addEventListener('focusout', (e) => { if (ehCampo(e.target)) { digitando = false; setTimeout(recolher, 150); } });
+
   links.addEventListener('click', (e) => { if (e.target.closest('a')) abrir(false); });
   document.addEventListener('click', (e) => { if (!doca.contains(e.target)) abrir(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && links.classList.contains('aberto')) { abrir(false); botao.focus(); } });
@@ -433,17 +466,14 @@ function criarGaleria() {
   return { abrir };
 }
 
-/* ---------- Obras: cartões com foto e filtros ---------- */
+/* ---------- Obras: cartões com foto ---------- */
 function iniciarObras(galeria) {
   const lista = $('[data-obras]');
-  const filtros = $('[data-filtros]');
-  const status = $('[data-filtro-status]');
 
   const el = (tag, classe, texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto) e.textContent = texto; return e; };
 
-  const itens = OBRAS.map((obra, n) => {
+  OBRAS.forEach((obra) => {
     const li = el('li');
-    li.dataset.tipo = obra.tipo;
     const card = el('button', 'obra-card');
     card.type = 'button';
     card.setAttribute('aria-label', `${obra.titulo}, ${obra.tipo} em ${obra.local}: ver fotos e detalhes da obra`);
@@ -473,27 +503,40 @@ function iniciarObras(galeria) {
     card.addEventListener('click', () => galeria.abrir(obra));
     li.append(card);
     lista.append(li);
-    return li;
   });
+}
 
-  const animarEntrada = (visiveis) => visiveis.forEach((li, i) => {
-    li.classList.remove('entra'); void li.offsetWidth;
-    li.style.setProperty('--i', i);
-    li.classList.add('entra');
-  });
-
-  ['Todas', ...new Set(OBRAS.map((o) => o.tipo))].forEach((tipo) => {
-    const b = el('button', '', tipo);
-    b.type = 'button';
-    b.setAttribute('aria-pressed', tipo === 'Todas');
-    b.addEventListener('click', () => {
-      $$('button', filtros).forEach((x) => x.setAttribute('aria-pressed', x === b));
-      const visiveis = itens.filter((li) => { li.hidden = tipo !== 'Todas' && li.dataset.tipo !== tipo; return !li.hidden; });
-      lista.classList.toggle('filtrado', tipo !== 'Todas');
-      if (!movimentoReduzido.matches) animarEntrada(visiveis);
-      status.textContent = `${visiveis.length} ${visiveis.length === 1 ? 'obra' : 'obras'}`;
-    });
-    filtros.append(b);
+/* ---------- Carrosséis do celular (serviços e obras): contador + régua ----------
+   No desktop as listas são grades normais; abaixo de 700px viram faixas de arrastar (CSS).
+   Aqui só se cria a régua embaixo de cada uma e ela acompanha o arraste. */
+function iniciarCarrosseis() {
+  $$('[data-carrossel]').forEach((lista) => {
+    const regua = document.createElement('div');
+    regua.className = 'carrossel-regua';
+    regua.setAttribute('aria-hidden', 'true');
+    regua.innerHTML = '<output><strong>01</strong> / 00</output><div><span></span></div>';
+    lista.after(regua);
+    const contador = $('output', regua);
+    const barra = $('div', regua);
+    const dois = (n) => String(n).padStart(2, '0');
+    let agendado = false;
+    const atualizar = () => {
+      agendado = false;
+      const itens = lista.children;
+      const max = lista.scrollWidth - lista.clientWidth;
+      regua.hidden = max < 4 || !itens.length;
+      if (regua.hidden) return;
+      const p = limitar(lista.scrollLeft / max);
+      const passo = itens.length > 1 ? itens[1].offsetLeft - itens[0].offsetLeft : 1;
+      const atual = p > 0.98 ? itens.length : Math.min(itens.length, Math.round(lista.scrollLeft / passo) + 1);
+      contador.innerHTML = `<strong>${dois(atual)}</strong> / ${dois(itens.length)}`;
+      barra.style.setProperty('--p', Math.max(p, 1 / itens.length).toFixed(3));
+    };
+    const pedir = () => { if (!agendado) { agendado = true; requestAnimationFrame(atualizar); } };
+    lista.addEventListener('scroll', pedir, { passive: true });
+    window.addEventListener('resize', pedir);
+    if (window.ResizeObserver) new ResizeObserver(pedir).observe(lista);
+    pedir();
   });
 }
 
@@ -556,8 +599,9 @@ function rodar(nome, fn) {
 rodar('dados da empresa', preencherEmpresa);
 rodar('abertura', iniciarObraViva);
 rodar('processo', iniciarPassos);
-  rodar('doca', iniciarDoca);
+rodar('doca', iniciarDoca);
 const galeria = rodar('galeria', criarGaleria) ?? { abrir: () => {} };
 rodar('obras', () => iniciarObras(galeria));
+rodar('carrosséis', iniciarCarrosseis);
 rodar('formulário', iniciarFormulario);
 agendar();

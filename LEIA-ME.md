@@ -15,6 +15,20 @@ embaixo, com uma régua que mostra o quanto da página já foi percorrido. O rod
 - `img/`: logo e imagens · `fonts/`: fonte Archivo (já reduzida) · `favicon.ico`: ícone da aba
 - `ferramentas/`: apoio para manutenção; **não precisa ir para a hospedagem**
 
+## Telefone, e-mail e endereço
+Ficam **só** no `EMPRESA`, no topo do `script.js`: `whatsapp` (55 + DDD + número, só dígitos) e
+`whatsappTexto` (como o número aparece escrito). Esse número vale para os botões de WhatsApp e para o
+"Ligar agora". O `script.js` escreve esses dados por cima do `index.html`, por isso trocar o número
+direto no HTML não muda nada no site.
+
+## Versão celular
+Mesma página, reorganizada abaixo de 900/700 px de largura:
+- a casa fica numa faixa branca presa no topo, e os textos das etapas passam por baixo dela;
+  a faixa de etapas mostra só os números e abre o nome da etapa atual;
+- serviços e obras viram faixas de arrastar para o lado, com contador e régua embaixo;
+- a doca some no topo da página (a abertura já tem os botões) e enquanto o teclado está aberto
+  num campo do formulário.
+
 ## Cores
 Preto da logo, branco e laranja. O laranja aparece só onde há ação (botão "Pedir orçamento",
 envio do formulário) e na régua de progresso, como a tecla de igual nas calculadoras da Braun.
@@ -60,11 +74,13 @@ hPanel → **Gerenciador de arquivos** → `public_html` → envie `index.html`,
 
 ## Dados de cada obra
 Em `script.js`, cada item de `OBRAS` tem:
-- `titulo`, `tipo` (vira filtro) e `local`
+- `titulo`, `tipo` (Residencial, Comercial ou Reforma) e `local`
 - `cliente`, `area`, `duracao`, `entrega`: aparecem no cartão e na ficha da obra
 - `descricao`: uma ou duas frases sobre a obra
 - `servicos`: lista do que a R3 executou
 - `fotos`: a primeira é a capa
+
+As obras aparecem na ordem da lista (hoje: 2 residenciais, 2 comerciais e 2 reformas).
 
 Os clientes, áreas e prazos atuais são **dados de exemplo**. Troque pelos reais, e peça
 autorização ao cliente antes de colocar o nome dele (ou use só "Cliente particular").
@@ -74,4 +90,4 @@ Campo que ficar vazio (`''`) simplesmente não aparece.
 Em `script.js`, no campo `mapa` de `EMPRESA`, escreva o endereço completo como você
 buscaria no Google Maps (ex.: `'Rua X, 123, Centro, Luziânia-GO'`). Se a R3 tiver
 perfil no Google Meu Negócio, use o nome exato do perfil (ex.: `'R3 Construções Luziânia'`)
-que o mapa mostra o pino com o nome da empresa. O botão "Como chegar" usa o mesmo campo.
+que o mapa mostra o pino com o nome da empresa.

@@ -28,7 +28,7 @@
     "name": "R3 Construções",
     "description": "Construtora em Luziânia-GO: obras residenciais e comerciais, reformas e ampliações.",
     "image": "img/og-r3.jpg",
-    "telephone": "+55-61-90000-0000",
+    "telephone": "+55-61-9993-3579",
     "address": { "@type": "PostalAddress", "addressLocality": "Luziânia", "addressRegion": "GO", "addressCountry": "BR" },
     "areaServed": "Luziânia e região"
   }
@@ -45,6 +45,7 @@
     <symbol id="i-email" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></symbol>
     <symbol id="i-local" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
     <symbol id="i-relogio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-telefone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
     <symbol id="i-insta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-fechar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-esq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></symbol>
@@ -102,7 +103,7 @@
             <canvas class="casa__tela" data-casa-tela aria-hidden="true"></canvas>
           </div>
           <ol class="prancha__etapas" aria-hidden="true" data-marcadores>
-            <li>Fundação</li><li>Estrutura</li><li>Alvenaria</li><li>Cobertura</li><li>Acabamento</li>
+            <li><b>01</b><span>Fundação</span></li><li><b>02</b><span>Estrutura</span></li><li><b>03</b><span>Alvenaria</span></li><li><b>04</b><span>Cobertura</span></li><li><b>05</b><span>Acabamento</span></li>
           </ol>
         </figure>
       </div>
@@ -148,7 +149,7 @@
           <h2 id="t-servicos">O que a R3 constrói</h2>
           <p>Da obra nova à reforma. Cada serviço tem responsável técnico e orçamento separado por etapa.</p>
         </div>
-        <ul class="servicos">
+        <ul class="servicos" data-carrossel>
           <li class="servico">
             <div class="servico__foto"><img src="https://images.unsplash.com/photo-1768609094528-18b8aaaad170?auto=format&amp;fit=crop&amp;q=70&amp;w=1200" srcset="https://images.unsplash.com/photo-1768609094528-18b8aaaad170?auto=format&amp;fit=crop&amp;q=70&amp;w=480 480w, https://images.unsplash.com/photo-1768609094528-18b8aaaad170?auto=format&amp;fit=crop&amp;q=70&amp;w=800 800w, https://images.unsplash.com/photo-1768609094528-18b8aaaad170?auto=format&amp;fit=crop&amp;q=70&amp;w=1200 1200w, https://images.unsplash.com/photo-1768609094528-18b8aaaad170?auto=format&amp;fit=crop&amp;q=70&amp;w=1800 1800w" sizes="(min-width: 1000px) 17rem, (min-width: 600px) 45vw, 92vw" width="800" height="1000" alt="Sobrado contemporâneo com palmeira na frente" decoding="async" loading="lazy"></div>
             <h3>Construção residencial</h3>
@@ -176,15 +177,11 @@
     <!-- ================= OBRAS ================= -->
     <section class="secao" id="obras" aria-labelledby="t-obras">
       <div class="caixa">
-        <div class="cabeca cabeca--linha">
-          <div>
-            <h2 id="t-obras">Obras realizadas</h2>
-            <p>Toque numa obra para ver as fotos e os detalhes.</p>
-          </div>
-          <div class="filtros" role="group" aria-label="Filtrar obras por tipo" data-filtros></div>
+        <div class="cabeca">
+          <h2 id="t-obras">Obras realizadas</h2>
+          <p>Toque numa obra para ver as fotos e os detalhes.</p>
         </div>
-        <p class="visualmente-oculto" role="status" aria-live="polite" data-filtro-status></p>
-        <ul class="obras" data-obras></ul>
+        <ul class="obras" data-obras data-carrossel></ul>
         <noscript><p>Para ver as obras, ative o JavaScript do navegador.</p></noscript>
       </div>
     </section>
@@ -246,87 +243,91 @@
       </div>
     </section>
 
-    <!-- ================= ORÇAMENTO E CONTATO ================= -->
+    <!-- ================= ORÇAMENTO E CONTATO =================
+         Os dados (telefone, e-mail, endereço...) vêm do EMPRESA no script.js; o texto aqui é só reserva. -->
     <section class="contato" id="orcamento" aria-labelledby="t-orcamento">
-      <div class="caixa contato__in">
-        <div class="contato__texto">
+      <div class="caixa">
+        <header class="contato__cabeca">
+          <p class="contato__selo">Orçamento sem custo</p>
           <h2 id="t-orcamento">Vamos orçar a sua obra?</h2>
-          <p>Preencha os dados e o pedido abre pronto no WhatsApp da R3. Respondemos em até 1 dia útil.</p>
-          <ul class="canais">
-            <li>
-              <a class="canal canal--destaque" href="#" data-link="whatsapp">
-                <span class="canal__icone"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg></span>
-                <span><small>WhatsApp</small><strong data-empresa="whatsappTexto">(61) 9 0000-0000</strong></span>
-              </a>
-            </li>
-            <li>
-              <a class="canal" href="#" data-link="email">
-                <span class="canal__icone"><svg aria-hidden="true"><use href="#i-email"/></svg></span>
-                <span><small>E-mail</small><strong data-empresa="email">contato@r3construcoes.com.br</strong></span>
-              </a>
-            </li>
-            <li>
-              <a class="canal" href="#mapa">
-                <span class="canal__icone"><svg aria-hidden="true"><use href="#i-local"/></svg></span>
-                <span><small>Endereço</small><strong data-empresa="endereco">R. Bate Couro, 258, Luziânia-GO</strong></span>
-              </a>
-            </li>
-            <li>
-              <div class="canal">
-                <span class="canal__icone"><svg aria-hidden="true"><use href="#i-relogio"/></svg></span>
-                <span><small>Horário</small><strong data-empresa="horario">Segunda a sexta, [8h às 18h]</strong></span>
-              </div>
-            </li>
-          </ul>
-        </div>
+          <p class="contato__lead">Fale direto com a equipe ou mande os dados da obra pelo formulário. Respondemos em até 1 dia útil.</p>
+        </header>
 
-        <form class="formulario" id="formulario" novalidate aria-labelledby="t-form">
-          <h3 id="t-form">Pedido de orçamento</h3>
-          <div class="campo">
-            <label for="nome">Seu nome</label>
-            <input id="nome" name="nome" autocomplete="name" required aria-describedby="erro-nome">
-            <p class="erro" id="erro-nome"></p>
+        <div class="contato__grade">
+          <!-- Atalhos: o jeito mais rápido de falar com a R3 -->
+          <div class="atalhos">
+            <a class="atalho atalho--zap" href="#" data-link="whatsapp">
+              <span class="atalho__icone"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg></span>
+              <span class="atalho__texto"><small>Chamar no WhatsApp</small><strong data-empresa="whatsappTexto">(61) 9993-3579</strong></span>
+              <svg class="atalho__seta" aria-hidden="true"><use href="#i-seta"/></svg>
+            </a>
+            <a class="atalho" href="#" data-link="telefone">
+              <span class="atalho__icone"><svg aria-hidden="true"><use href="#i-telefone"/></svg></span>
+              <span class="atalho__texto"><small>Prefere ligar?</small><strong>Ligar agora</strong></span>
+            </a>
           </div>
-          <div class="campo">
-            <label for="telefone">WhatsApp com DDD</label>
-            <input id="telefone" name="telefone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(61) 9 0000-0000" required aria-describedby="erro-telefone">
-            <p class="erro" id="erro-telefone"></p>
+
+          <!-- Formulário: os campos viram uma mensagem pronta no WhatsApp -->
+          <form class="formulario" id="formulario" novalidate aria-labelledby="t-form">
+            <div class="formulario__topo">
+              <h3 id="t-form">Pedido de orçamento</h3>
+              <span>Leva 1 minuto</span>
+            </div>
+            <div class="campo">
+              <label for="nome"><b>01</b> Seu nome</label>
+              <input id="nome" name="nome" autocomplete="name" required aria-describedby="erro-nome">
+              <p class="erro" id="erro-nome"></p>
+            </div>
+            <div class="campo">
+              <label for="telefone"><b>02</b> Seu WhatsApp com DDD</label>
+              <input id="telefone" name="telefone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(61) 9 8765-4321" required aria-describedby="erro-telefone">
+              <p class="erro" id="erro-telefone"></p>
+            </div>
+            <fieldset class="campo campo--largo" aria-describedby="erro-tipo">
+              <legend><b>03</b> Tipo de obra</legend>
+              <div class="chips">
+                <label class="chip"><input type="radio" name="tipo" value="Construção residencial" required><span>Residencial</span></label>
+                <label class="chip"><input type="radio" name="tipo" value="Construção comercial"><span>Comercial</span></label>
+                <label class="chip"><input type="radio" name="tipo" value="Reforma ou ampliação"><span>Reforma ou ampliação</span></label>
+                <label class="chip"><input type="radio" name="tipo" value="Acabamentos"><span>Acabamentos</span></label>
+                <label class="chip"><input type="radio" name="tipo" value="Outro"><span>Outro</span></label>
+              </div>
+              <p class="erro" id="erro-tipo"></p>
+            </fieldset>
+            <div class="campo campo--largo">
+              <label for="cidade"><b>04</b> Cidade da obra</label>
+              <input id="cidade" name="cidade" autocomplete="address-level2" placeholder="Luziânia" required aria-describedby="erro-cidade">
+              <p class="erro" id="erro-cidade"></p>
+            </div>
+            <div class="campo campo--largo">
+              <label for="mensagem"><b>05</b> Conte sobre a obra <span class="opcional">(opcional)</span></label>
+              <textarea id="mensagem" name="mensagem" rows="3" maxlength="800" placeholder="Terreno, imóvel, o que precisa ser feito…"></textarea>
+            </div>
+            <button class="botao botao--largo campo--largo" type="submit">
+              <svg aria-hidden="true"><use href="#i-whatsapp"/></svg> Enviar pelo WhatsApp
+            </button>
+            <p class="formulario__nota campo--largo">O pedido abre no seu WhatsApp já escrito. É só tocar em enviar.</p>
+            <p class="aviso campo--largo" role="status" aria-live="polite" data-aviso></p>
+          </form>
+
+          <!-- Carimbo: os dados da empresa no formato do carimbo de uma prancha de obra, com o mapa -->
+          <div class="carimbo">
+            <div class="carimbo__marca">
+              <img src="img/logo-r3.webp" alt="" width="254" height="256" loading="lazy">
+              <span><strong>R3 Construções</strong><small>Construtora em Luziânia-GO</small></span>
+            </div>
+            <dl class="carimbo__dados">
+              <div class="carimbo__largo"><dt>E-mail</dt><dd><a href="#" data-link="email" data-empresa="email">contato@r3construcoes.com.br</a></dd></div>
+              <div><dt>Instagram</dt><dd><a href="#" data-link="instagram" data-empresa="instagram">@r3construcoes</a></dd></div>
+              <div><dt>Horário</dt><dd data-empresa="horario">Segunda a sexta, [8h às 18h]</dd></div>
+              <div class="carimbo__largo"><dt>Escritório</dt><dd data-empresa="endereco">R. Bate Couro, 258, Luziânia-GO</dd></div>
+            </dl>
+            <div class="mapa" id="mapa">
+              <iframe class="mapa__quadro" title="Mapa com a localização da R3 Construções em Luziânia-GO" src="https://maps.google.com/maps?q=R.%20Bate%20Couro%2C%20258%2C%20Luzi%C3%A2nia%2C%20GO&amp;z=15&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen data-mapa></iframe>
+            </div>
           </div>
-          <div class="campo">
-            <label for="tipo">Tipo de obra</label>
-            <select id="tipo" name="tipo" required aria-describedby="erro-tipo">
-              <option value="">Escolha</option>
-              <option>Construção residencial</option>
-              <option>Construção comercial</option>
-              <option>Reforma ou ampliação</option>
-              <option>Acabamentos</option>
-              <option>Outro</option>
-            </select>
-            <p class="erro" id="erro-tipo"></p>
-          </div>
-          <div class="campo">
-            <label for="cidade">Cidade da obra</label>
-            <input id="cidade" name="cidade" autocomplete="address-level2" placeholder="Luziânia" required aria-describedby="erro-cidade">
-            <p class="erro" id="erro-cidade"></p>
-          </div>
-          <div class="campo campo--largo">
-            <label for="mensagem">Conte sobre a obra <span class="opcional">(opcional)</span></label>
-            <textarea id="mensagem" name="mensagem" rows="4" maxlength="800" placeholder="Terreno, imóvel, o que precisa ser feito…"></textarea>
-          </div>
-          <button class="botao botao--largo campo--largo" type="submit">
-            <svg aria-hidden="true"><use href="#i-whatsapp"/></svg> Enviar pelo WhatsApp
-          </button>
-          <p class="aviso campo--largo" role="status" aria-live="polite" data-aviso></p>
-        </form>
-      </div>
-      <div class="caixa" id="mapa"><div class="mapa">
-        <iframe class="mapa__quadro" title="Mapa com a localização da R3 Construções em Luziânia-GO" src="https://maps.google.com/maps?q=R.%20Bate%20Couro%2C%20258%2C%20Luzi%C3%A2nia%2C%20GO&amp;z=15&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen data-mapa></iframe>
-        <div class="mapa__cartao">
-          <span class="canal__icone"><svg aria-hidden="true"><use href="#i-local"/></svg></span>
-          <span><small>Escritório da R3</small><strong data-empresa="endereco">R. Bate Couro, 258, Luziânia-GO</strong></span>
-          <a class="botao mapa__rota" href="#" data-link="rota" target="_blank" rel="noopener">Como chegar <svg aria-hidden="true"><use href="#i-seta"/></svg></a>
         </div>
-      </div></div>
+      </div>
     </section>
   </main>
 
@@ -351,7 +352,7 @@
         <div class="rodape__col">
           <h2>Contato</h2>
           <ul>
-            <li><a href="#" data-link="whatsapp" data-empresa="whatsappTexto">(61) 9 0000-0000</a></li>
+            <li><a href="#" data-link="whatsapp" data-empresa="whatsappTexto">(61) 9993-3579</a></li>
             <li><a href="#" data-link="email" data-empresa="email">contato@r3construcoes.com.br</a></li>
             <li><a href="#" data-link="instagram" data-empresa="instagram">@r3construcoes</a></li>
           </ul>
