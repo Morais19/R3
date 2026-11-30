@@ -15,10 +15,10 @@
    0-1 fundação · 1-2 estrutura · 2-3 alvenaria · 3-4 cobertura · 4-5 acabamento · 5-6 entrega
    ========================================================= */
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Color, InstancedMesh, Mesh, LineSegments,
+  WebGLRenderer, Scene, PerspectiveCamera, Color, InstancedMesh, Mesh,
   BoxGeometry, PlaneGeometry, IcosahedronGeometry, BufferGeometry,
   Float32BufferAttribute, InstancedBufferAttribute,
-  MeshStandardMaterial, MeshBasicMaterial, LineBasicMaterial, ShadowMaterial, ShaderMaterial,
+  MeshStandardMaterial, MeshBasicMaterial, ShadowMaterial,
   DirectionalLight, HemisphereLight, CanvasTexture,
   RepeatWrapping, SRGBColorSpace, ACESFilmicToneMapping, PCFShadowMap, AdditiveBlending, DynamicDrawUsage,
 } from './three.r3.min.js';
@@ -648,21 +648,7 @@ function montarModelo(peca) {
   arvore(6.0, 6.9, 2.2, 1.35);
   for (const z of [6.1, 6.8, 7.5]) peca('liso', [-0.14, -0.06, 0, 0.42, z - 0.04, z + 0.04], [4.92, 4.96], { cor: 0x18181a }); // balizadores
 
-  /* ---------- Projeto em linhas (some conforme a estrutura sobe) e luzes do entardecer ---------- */
-  const linhas = [];
-  const caixaDeLinhas = ([x0, x1, y0, y1, z0, z1]) => {
-    const p = [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]];
-    for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]) linhas.push(...p[a], ...p[b]);
-  };
-  const f = 0.03;
-  caixaDeLinhas([X[0] - M - f, X[3] + M + f, N0, N1, Z[0] - M - f, Z[2] + M + f]);
-  caixaDeLinhas([X[1] - M - f, X[3] + M + f, N1, TOPO, Z[0] - M - f, BAL + f]);
-  for (const [x0, x1, y0, y1] of [[-5.5, -2.5, N0, 2.55], [-1.6, -0.4, N0, 2.55], [2.4, 5.6, N0, 2.55]]) caixaDeLinhas([x0, x1, y0, y1, Z[2] + M + f, Z[2] + M + f]);
-  for (const [x0, x1, y0, y1] of [[-1.1, 1.3, 4.5, 5.45], [2.6, 5.4, 3.55, 5.7]]) caixaDeLinhas([x0, x1, y0, y1, BAL + f, BAL + f]);
-  for (const [z0, z1] of [[-2.9, -1.1], [1.1, 2.9]]) caixaDeLinhas([X[0] - M - f, X[0] - M - f, 1.95, 2.5, z0, z1]);
-  caixaDeLinhas([X[1] - M - f, X[1] - M - f, N1, 5.6, 1.0, 3.0]);
-  caixaDeLinhas([X[1] - M - f, X[1] - M - f, 4.45, 5.5, -2.9, -1.3]);
-
+  /* ---------- Luzes do entardecer ---------- */
   // manchas de luz: [x0, x1, y0, y1, z0, z1] — uma das três medidas é zero (o plano da mancha)
   const luzes = [
     [1.6, 6.4, 0.3, 0.3, 4.0, 7.4],         // sala, no piso da varanda
@@ -680,7 +666,7 @@ function montarModelo(peca) {
     [LOTE.x0 - 0.3, LOTE.x1 + 0.3, -1.55, 0, LOTE.z0 - 0.3, LOTE.z1 + 0.3],
     [X[0] - M, X[3] + M, 0, TOPO + 0.1, Z[0] - M, BAL],
   ];
-  return { linhas, luzes, volumes };
+  return { luzes, volumes };
 }
 
 /* =========================================================
@@ -699,10 +685,11 @@ export async function criarCasa3D(tela, opcoes = {}) {
   const renderer = new WebGLRenderer({
     canvas: tela,
     antialias: nivel.suave,
-    alpha: false,
+    alpha: true,                           // fundo transparente: só a maquete aparece sobre a página
     powerPreference: 'high-performance',
     failIfMajorPerformanceCaveat: opcoes.exigirGpu !== false,
   });
+  renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
@@ -807,14 +794,6 @@ export async function criarCasa3D(tela, opcoes = {}) {
   }
   await pausa();
 
-  // Projeto em linhas
-  const geoLinhas = guardar(new BufferGeometry());
-  geoLinhas.setAttribute('position', new Float32BufferAttribute(extras.linhas, 3));
-  const matLinhas = guardar(new LineBasicMaterial({ color: 0x141414, transparent: true, opacity: 0.5, depthWrite: false }));
-  const projeto = new LineSegments(geoLinhas, matLinhas);
-  projeto.frustumCulled = false;
-  cena.add(projeto);
-
   // Manchas de luz do entardecer (um único desenho)
   const geoLuz = guardar(new BufferGeometry());
   {
@@ -836,18 +815,6 @@ export async function criarCasa3D(tela, opcoes = {}) {
   brilho.renderOrder = 3;
   brilho.visible = false;
   cena.add(brilho);
-
-  // Fundo em degradê (do papel da prancha, de dia, ao céu do entardecer)
-  const matFundo = guardar(new ShaderMaterial({
-    uniforms: { uCima: { value: new Color() }, uBaixo: { value: new Color() } },
-    vertexShader: 'varying float vY; void main() { vY = position.y * 0.5 + 0.5; gl_Position = vec4( position.xy, 1.0, 1.0 ); }',
-    fragmentShader: 'uniform vec3 uCima; uniform vec3 uBaixo; varying float vY; void main() { gl_FragColor = vec4( mix( uBaixo, uCima, smoothstep( 0.0, 1.0, vY ) ), 1.0 ); \n#include <colorspace_fragment>\n }',
-    depthTest: false, depthWrite: false,
-  }));
-  const fundo = new Mesh(guardar(new PlaneGeometry(2, 2)), matFundo);
-  fundo.frustumCulled = false;
-  fundo.renderOrder = -10;
-  cena.add(fundo);
 
   // Sombra da maquete sobre a "mesa"
   const matMesa = guardar(new ShadowMaterial({ opacity: 0.2, transparent: true, depthWrite: false }));
@@ -872,14 +839,12 @@ export async function criarCasa3D(tela, opcoes = {}) {
   preenche.position.set(-20, 9, 14);
   cena.add(preenche);
 
-  const DIA = { cima: new Color(0xe6e9ec), baixo: new Color(0xf5f4f1), sol: new Color(0xfff1dc), ceu: new Color(0xf2f6ff), chao: new Color(0xc9b8a4) };
-  const TARDE = { cima: new Color(0x131824), baixo: new Color(0x4a5062), sol: new Color(0xa3b4dc), ceu: new Color(0x7d8fbb), chao: new Color(0x5e504b) };
+  const DIA = { sol: new Color(0xfff1dc), ceu: new Color(0xf2f6ff), chao: new Color(0xc9b8a4) };
+  const TARDE = { sol: new Color(0xa3b4dc), ceu: new Color(0x7d8fbb), chao: new Color(0x5e504b) };
   let entardecer = -1;
   function iluminar(d) {
     if (d === entardecer) return;
     entardecer = d;
-    matFundo.uniforms.uCima.value.lerpColors(DIA.cima, TARDE.cima, d);
-    matFundo.uniforms.uBaixo.value.lerpColors(DIA.baixo, TARDE.baixo, d);
     sol.color.lerpColors(DIA.sol, TARDE.sol, d);
     sol.intensity = misturar(3.1, 1.0, d);
     ceu.color.lerpColors(DIA.ceu, TARDE.ceu, d);
@@ -989,9 +954,6 @@ export async function criarCasa3D(tela, opcoes = {}) {
     acab[0] = janela(e, 4.0, 4.2);
     acab[1] = janela(e, 4.16, 4.44);
     acab[2] = janela(e, 4.48, 4.76);
-    const linhasOp = 0.5 * (1 - janela(e, 1.0, 2.3));      // o projeto some conforme a estrutura sobe
-    projeto.visible = linhasOp > 0.004;
-    matLinhas.opacity = linhasOp;
     iluminar(janela(e, 5.05, 5.8));
   }
 

@@ -159,9 +159,9 @@ function iniciarObraViva() {
   const raiz = $('[data-obra-viva]');
   if (!raiz) return;
   const fases = $$('.fase', raiz);
-  const marcadores = $$('[data-marcadores] li', raiz);
   const prancha = $('.prancha', raiz);
   const abertura = $('.abertura', raiz);
+  const palco = $('.palco', raiz);
   const fotos = $$('[data-casa-foto]', raiz);
   let tela = $('[data-casa-tela]', raiz);
   const umaColuna = window.matchMedia('(max-width: 900px)');
@@ -171,12 +171,24 @@ function iniciarObraViva() {
   let ancoras = [];   // [posição da rolagem, etapa]
   let faixas = [];    // [topo, base] de cada texto, na página
   let fim = 0, linha = 0, remedir = true;
+  let modoPalco = false;                                         // celular: palco preso, uma etapa por vez (ver "Palco" no style.css)
   const medir = () => {
     const y = window.scrollY, h = window.innerHeight;
-    linha = h * (umaColuna.matches ? 0.7 : 0.55);                // linha de leitura
-    faixas = fases.map((f) => { const r = f.getBoundingClientRect(); return [r.top + y, r.bottom + y]; });
     const raizR = raiz.getBoundingClientRect();
     fim = raizR.bottom + y;
+    modoPalco = umaColuna.matches && !!palco && getComputedStyle(palco).position === 'sticky';
+    if (modoPalco) {
+      // O palco prende quando a abertura sai da tela e solta no fim da seção. A obra começa um pouco
+      // antes de prender (a casa já está à vista embaixo do título) e termina um pouco antes de soltar,
+      // para a casa pronta ficar um instante parada.
+      const prende = abertura.getBoundingClientRect().bottom + y;
+      const solta = fim - palco.offsetHeight;
+      ancoras = [[Math.max(0, prende - h * 0.3), 0], [Math.max(prende + 1, solta - h * 0.35), 6]];
+      if (casa) casa.redimensionar();
+      return;
+    }
+    linha = h * (umaColuna.matches ? 0.7 : 0.55);                // linha de leitura
+    faixas = fases.map((f) => { const r = f.getBoundingClientRect(); return [r.top + y, r.bottom + y]; });
     // a obra só começa quando a casa já está à vista (no celular ela fica abaixo do título)
     const topoCasa = umaColuna.matches ? abertura.getBoundingClientRect().bottom + y : raizR.top + y;
     const inicio = Math.max(0, topoCasa + prancha.offsetHeight * 0.55 - h);
@@ -253,9 +265,8 @@ function iniciarObraViva() {
     if (document.readyState === 'complete') livre(); else window.addEventListener('load', livre, { once: true });
   };
 
-  /* --- A cada rolagem: etapa, marcadores e textos (só mexe na página quando algo muda) --- */
+  /* --- A cada rolagem: etapa e textos (só mexe na página quando algo muda) --- */
   const ativas = fases.map(() => false);
-  let feitas = -1, atual = -2;
   const atualizar = () => {
     if (remedir) { remedir = false; medir(); }
     const y = window.scrollY, h = window.innerHeight;
@@ -263,11 +274,14 @@ function iniciarObraViva() {
     etapa = etapaDaRolagem(y);
     if (casa) casa.definir(etapa); else mostrarFoto(Math.ceil(etapa - 0.001));
 
-    const nFeitas = Math.min(Math.floor(etapa + 0.001), marcadores.length);
-    const nAtual = etapa > 0 && etapa < marcadores.length ? Math.floor(etapa) : -1;
-    if (nFeitas !== feitas || nAtual !== atual) {
-      feitas = nFeitas; atual = nAtual;
-      marcadores.forEach((m, i) => { m.classList.toggle('feita', i < feitas); m.classList.toggle('atual', i === atual); });
+    if (modoPalco) {
+      // etapa 0–1 → fase 1, …, 4–5 → fase 5, 5–6 → "A chave é sua."
+      const ativa = Math.min(fases.length - 1, Math.floor(etapa + 0.001));
+      fases.forEach((f, i) => {
+        if ((i === ativa) !== ativas[i]) { ativas[i] = i === ativa; f.classList.toggle('ativa', ativas[i]); }
+      });
+      raiz.style.setProperty('--obra', (etapa / 6).toFixed(3));
+      return;
     }
     faixas.forEach(([topo, base], i) => {
       const ativa = topo - y < linha && base - y > h * 0.2;
@@ -326,6 +340,7 @@ function iniciarPassos() {
 /* ---------- Doca: régua de progresso, seção atual e menu do celular ---------- */
 function iniciarDoca() {
   const doca = $('[data-doca]');
+  if (!doca) return;
   const links = $('#doca-links');
   const botao = $('.doca__menu');
 
@@ -334,41 +349,50 @@ function iniciarDoca() {
     doca.style.setProperty('--progresso', total > 0 ? limitar(window.scrollY / total).toFixed(4) : 0);
   });
 
+  const linha = $('.doca__linha', doca);
+  const textoMenu = $('[data-menu-texto]', botao);
   const abrir = (aberto) => {
     botao.setAttribute('aria-expanded', aberto);
-    botao.textContent = aberto ? 'Fechar' : 'Menu';
+    textoMenu.textContent = aberto ? 'Fechar' : 'Menu';
     links.classList.toggle('aberto', aberto);
   };
   botao.addEventListener('click', () => abrir(botao.getAttribute('aria-expanded') !== 'true'));
 
-  // Se a doca completa não couber na tela (notebook com zoom, escala do Windows, fonte maior),
-  // usa o mesmo layout do celular: botão Menu + WhatsApp + Orçamento.
+  // Celular e tablet: sempre compacta (Menu + WhatsApp + Orçamento). No computador, só se os
+  // links não couberem na barra (notebook com zoom, escala do Windows, fonte maior).
   const celular = matchMedia('(max-width: 960px)');
   const ajustarLargura = () => {
-    if (celular.matches) { doca.classList.remove('compacta'); return; }
+    if (celular.matches) { doca.classList.add('compacta'); return; }
     doca.classList.remove('compacta');
-    const cabe = doca.scrollWidth <= doca.clientWidth + 1 && doca.offsetWidth <= window.innerWidth - 24;
+    const cabe = linha.scrollWidth <= linha.clientWidth + 1;
     doca.classList.toggle('compacta', !cabe);
     if (cabe) abrir(false);
   };
   ajustarLargura();
   window.addEventListener('resize', ajustarLargura);
   if (document.fonts) document.fonts.ready.then(ajustarLargura);
-  // Celular: a doca some no topo da página (a abertura já tem os botões) e enquanto o teclado
-  // está aberto num campo do formulário (senão ela sobe junto com o teclado e cobre o campo).
-  const toque = matchMedia('(pointer: coarse)');
-  let digitando = false;
-  const recolher = () => {
-    const mobile = celular.matches || doca.classList.contains('compacta');
-    const noTopo = mobile && window.scrollY < Math.min(window.innerHeight * 0.35, 260);
-    const esconder = (noTopo || digitando) && links.classList.contains('aberto') === false;
-    doca.classList.toggle('doca--recolhida', esconder);
-    if (esconder) doca.setAttribute('inert', ''); else doca.removeAttribute('inert');
+
+  // Some ao rolar para baixo e volta ao rolar para cima. Fica sempre à vista no topo da página,
+  // com o menu aberto ou com o foco do teclado dentro dela. Os ~8px de folga evitam piscar
+  // com rolagens trêmulas (trackpad, dedo).
+  let ultimoY = window.scrollY, acumulado = 0, oculta = false;
+  const mostrar = (visivel) => {
+    if (oculta === !visivel) return;
+    oculta = !visivel;
+    doca.classList.toggle('doca--oculta', oculta);
   };
-  aoRolar.push(recolher);
-  const ehCampo = (el) => el && el.matches && el.matches('input:not([type=radio]), textarea, select');
-  document.addEventListener('focusin', (e) => { if (toque.matches && ehCampo(e.target)) { digitando = true; recolher(); } });
-  document.addEventListener('focusout', (e) => { if (ehCampo(e.target)) { digitando = false; setTimeout(recolher, 150); } });
+  aoRolar.push(() => {
+    const y = Math.max(0, window.scrollY);
+    const delta = y - ultimoY;
+    ultimoY = y;
+    if (y <= doca.offsetHeight || links.classList.contains('aberto') || doca.contains(document.activeElement)) {
+      acumulado = 0; mostrar(true); return;
+    }
+    acumulado = Math.sign(delta) === Math.sign(acumulado) ? acumulado + delta : delta;
+    if (acumulado > 8) mostrar(false);
+    else if (acumulado < -8) mostrar(true);
+  });
+  doca.addEventListener('focusin', () => mostrar(true));
 
   links.addEventListener('click', (e) => { if (e.target.closest('a')) abrir(false); });
   document.addEventListener('click', (e) => { if (!doca.contains(e.target)) abrir(false); });
@@ -392,6 +416,7 @@ function iniciarDoca() {
 /* ---------- Galeria ---------- */
 function criarGaleria() {
   const dialogo = $('#galeria');
+  if (!dialogo) return undefined;
   const foto = $('[data-foto]', dialogo);
   const contador = $('[data-contador]', dialogo);
   const miniaturas = $('[data-miniaturas]', dialogo);
@@ -469,6 +494,7 @@ function criarGaleria() {
 /* ---------- Obras: cartões com foto ---------- */
 function iniciarObras(galeria) {
   const lista = $('[data-obras]');
+  if (!lista) return;
 
   const el = (tag, classe, texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto) e.textContent = texto; return e; };
 
@@ -543,6 +569,7 @@ function iniciarCarrosseis() {
 /* ---------- Formulário → WhatsApp ---------- */
 function iniciarFormulario() {
   const form = $('#formulario');
+  if (!form) return;
   const regras = {
     nome: (v) => v.trim().length >= 2 || 'Escreva seu nome.',
     telefone: (v) => /^\d{10,11}$/.test(v.replace(/\D/g, '')) || 'Informe o WhatsApp com DDD, ex.: (61) 9 8765-4321.',
