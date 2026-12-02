@@ -682,6 +682,12 @@ html:not(.js) .doca__linha {
   opacity: 1;
 }
 
+/* com o 3D no ar as imagens somem: elas param de acompanhar a rolagem e, por baixo do fundo
+   transparente do 3D, mostrariam uma etapa antiga da obra */
+.prancha--3d .casa__foto {
+  opacity: 0;
+}
+
 /* Fases: cada texto ocupa quase uma tela; o espaço no fim deixa a casa pronta aparecer inteira */
 .fases {
   grid-column: 1;

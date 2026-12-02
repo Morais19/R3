@@ -24,25 +24,56 @@ import {
 } from './three.r3.min.js';
 
 /* ---------- Qualidade por aparelho ----------
-   dpr: limite de pixels por ponto da tela · sombra: tamanho do mapa de sombra (0 = sem sombra) ·
-   textura: lado das texturas · aniso: nitidez das texturas em ângulo · suave: bordas sem serrilhado ·
-   folhagem: detalhe da malha das plantas */
+   dpr: limite de pixels por ponto da tela · pixels: orçamento de pixels da tela do 3D (a nitidez se ajusta
+   ao tamanho dela: no celular a tela é pequena e cabe 2x ou 3x; no computador ela é grande e fica perto de 2x) ·
+   sombra: tamanho do mapa de sombra (0 = sem sombra) · textura: lado das texturas ·
+   aniso: nitidez das texturas em ângulo · folhagem: detalhe da malha das plantas.
+   As bordas são sempre suavizadas (MSAA): nas placas de vídeo de celular isso custa quase nada. */
 const NIVEIS = {
-  alto: { dpr: 2, sombra: 2048, textura: 512, aniso: 8, suave: true, folhagem: 2 },
-  medio: { dpr: 1.5, sombra: 1024, textura: 256, aniso: 4, suave: true, folhagem: 1 },
-  baixo: { dpr: 1, sombra: 0, textura: 256, aniso: 1, suave: false, folhagem: 1 },
+  alto: { dpr: 3, pixels: 2.4e6, sombra: 2048, textura: 512, aniso: 8, folhagem: 2 },
+  medio: { dpr: 2, pixels: 1.3e6, sombra: 1024, textura: 256, aniso: 4, folhagem: 1 },
+  baixo: { dpr: 1.5, pixels: 0.7e6, sombra: 1024, textura: 256, aniso: 2, folhagem: 1 },
+  minimo: { dpr: 1, pixels: 0.4e6, sombra: 0, textura: 256, aniso: 1, folhagem: 1 },
 };
-const ORDEM = ['alto', 'medio', 'baixo'];
+const ORDEM = ['alto', 'medio', 'baixo', 'minimo'];
+const pior = (a, b) => ORDEM[Math.max(ORDEM.indexOf(a), ORDEM.indexOf(b))];
 
-/** Escolhe o nível pela capacidade declarada do aparelho (depois ele ainda se ajusta sozinho). */
+/** Primeiro palpite, pela memória declarada (só o Chrome informa). O número de núcleos não serve:
+    o Safari do iPhone informa menos do que o aparelho tem, e os iPhones dão conta do nível alto.
+    Depois de criar o contexto, a placa de vídeo pode baixar o nível (limiteDaPlaca) e,
+    durante o uso, a fluidez medida ajusta o nível nos dois sentidos. */
 export function escolherNivel() {
-  const nucleos = navigator.hardwareConcurrency || 4;
-  const memoria = navigator.deviceMemory || 4;
-  const celular = window.matchMedia('(pointer: coarse)').matches && Math.min(window.screen.width, window.screen.height) < 820;
-  if (memoria <= 2 || (celular && nucleos <= 4)) return 'baixo';
-  if (celular || nucleos <= 4 || memoria <= 4) return 'medio';
+  const memoria = navigator.deviceMemory;
+  if (memoria && memoria <= 2) return 'baixo';
+  if (memoria && memoria <= 4) return 'medio';
   return 'alto';
 }
+
+/** Placas de vídeo fracas ou emuladas pelo processador, reconhecidas pelo nome. */
+function limiteDaPlaca(gl) {
+  let nome = '';
+  try {
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    nome = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+  } catch { /* sem nome: fica o palpite */ }
+  if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(nome)) return 'minimo';
+  if (/mali-(4\d\d|t\d+)|adreno \(tm\) [2-5]\d\d|powervr (sgx|rogue g6)|intel.*(gma|hd graphics [2-5]\d{3})/i.test(nome)) return 'baixo';
+  return 'alto';
+}
+
+/** Intervalo natural entre quadros desta tela (16,7 ms a 60 Hz, 8,3 ms a 120 Hz, 33 ms no modo de economia do iPhone). */
+const medirPeriodo = () => new Promise((ok) => {
+  const marcas = [];
+  const fim = setTimeout(() => ok(16.7), 1500);         // aba em segundo plano: fica o padrão
+  const passo = (agora) => {
+    marcas.push(agora);
+    if (marcas.length < 14) { requestAnimationFrame(passo); return; }
+    clearTimeout(fim);
+    const d = marcas.slice(1).map((t, i) => t - marcas[i]).sort((a, b) => a - b);
+    ok(Math.min(Math.max(d[d.length >> 1], 6.5), 34));
+  };
+  requestAnimationFrame(passo);
+});
 
 /* ---------- Utilidades ---------- */
 const suave = (t) => t * t * (3 - 2 * t);
@@ -678,13 +709,13 @@ function montarModelo(peca) {
  *         aoDesistir (chamada se nem o nível mais baixo ficar fluido ou se o contexto gráfico se perder).
  */
 export async function criarCasa3D(tela, opcoes = {}) {
-  let nomeNivel = opcoes.nivel || escolherNivel();
+  let nomeNivel = NIVEIS[opcoes.nivel] ? opcoes.nivel : escolherNivel();
   let nivel = NIVEIS[nomeNivel];
   const adaptar = opcoes.adaptar !== false;
 
   const renderer = new WebGLRenderer({
     canvas: tela,
-    antialias: nivel.suave,
+    antialias: nomeNivel !== 'minimo',
     alpha: true,                           // fundo transparente: só a maquete aparece sobre a página
     powerPreference: 'high-performance',
     failIfMajorPerformanceCaveat: opcoes.exigirGpu !== false,
@@ -694,6 +725,11 @@ export async function criarCasa3D(tela, opcoes = {}) {
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
+  if (adaptar) {                           // a placa de vídeo pode baixar o palpite (nunca subir)
+    nomeNivel = pior(nomeNivel, limiteDaPlaca(renderer.getContext()));
+    nivel = NIVEIS[nomeNivel];
+  }
+  const nivelInicial = ORDEM.indexOf(nomeNivel);
 
   const descartaveis = [];                 // tudo que precisa ser liberado no fim
   const guardar = (x) => { descartaveis.push(x); return x; };
@@ -789,9 +825,11 @@ export async function criarCasa3D(tela, opcoes = {}) {
     if (nome === 'vidro') lote.geo.setAttribute('aLuz', new InstancedBufferAttribute(Float32Array.from(lote.pecas, (p) => p.luz), 1));
     lote.malha = malha;
     lote.matrizes = malha.instanceMatrix.array;
-    lote.sujo = true;
+    lote.min = Infinity;                   // faixa de peças que mudou desde o último envio à placa de vídeo
+    lote.max = -1;
     cena.add(malha);
   }
+  const listaLotes = Object.values(LOTES);
   await pausa();
 
   // Manchas de luz do entardecer (um único desenho)
@@ -902,7 +940,9 @@ export async function criarCasa3D(tela, opcoes = {}) {
   function redimensionar() {
     const w = tela.clientWidth, h = tela.clientHeight;
     if (!w || !h) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, nivel.dpr);
+    // densidade da tela, limitada pelo nível e pelo orçamento de pixels (nunca abaixo de 1)
+    const limite = Math.min(window.devicePixelRatio || 1, nivel.dpr, Math.sqrt(nivel.pixels / (w * h)));
+    const dpr = Math.max(1, Math.round(limite * 4) / 4);
     if (w === larg && h === alt && dpr === dprAtual) return;
     larg = w; alt = h; dprAtual = dpr;
     renderer.setPixelRatio(dpr);
@@ -945,10 +985,23 @@ export async function criarCasa3D(tela, opcoes = {}) {
         if (e >= p.s1) a = 0;
         else { const t = (e - p.s0) * p.is; a *= 1 - (p.linear ? t : suave(t)); }
       }
-      if (a !== p.a) { p.a = a; escrever(p.lote.matrizes, p, a); p.lote.sujo = true; }
+      if (a !== p.a) {
+        p.a = a;
+        const lote = p.lote;
+        escrever(lote.matrizes, p, a);
+        if (p.i < lote.min) lote.min = p.i;
+        if (p.i > lote.max) lote.max = p.i;
+      }
     }
-    for (const lote of Object.values(LOTES)) {
-      if (lote.sujo) { lote.malha.instanceMatrix.needsUpdate = true; lote.sujo = false; }
+    // envia à placa de vídeo só o trecho que mudou (no meio de uma etapa, poucas peças se mexem)
+    for (const lote of listaLotes) {
+      if (lote.max < 0) continue;
+      const matriz = lote.malha.instanceMatrix;
+      matriz.clearUpdateRanges();
+      matriz.addUpdateRange(lote.min * 16, (lote.max - lote.min + 1) * 16);
+      matriz.needsUpdate = true;
+      lote.min = Infinity;
+      lote.max = -1;
     }
     const acab = mats.obra.userData.acab;                  // frentes de chapisco, reboco e pintura
     acab[0] = janela(e, 4.0, 4.2);
@@ -962,18 +1015,39 @@ export async function criarCasa3D(tela, opcoes = {}) {
   const amostras = [];
   let folga = 0;
 
-  /** Aparelho não acompanha: desce um nível (ou direto ao mais baixo, se estiver muito lento). No último nível, desiste do 3D. */
-  function rebaixar(mediana) {
-    const i = ORDEM.indexOf(nomeNivel), ultimo = ORDEM.length - 1;
-    if (i < ultimo) {
-      nomeNivel = ORDEM[mediana > 80 ? ultimo : i + 1];
-      nivel = NIVEIS[nomeNivel];
-      aplicarSombra();
-      larg = 0;
-      redimensionar();
-      folga = 6;
-    } else if (mediana > 50 && opcoes.aoDesistir) {
-      opcoes.aoDesistir('lento');
+  /* Fluidez: compara o tempo entre quadros com o ritmo natural da tela (periodo). "Lento" é ficar abaixo de
+     ~45 quadros por segundo E bem abaixo do que a tela consegue; assim uma tela de 120 Hz a 60 qps, ou o
+     iPhone em modo de economia (30 qps para a página toda), não são confundidos com aparelho fraco. */
+  let periodo = 16.7, lento = 25, muitoLento = 45;
+  let subiu = false, podeSubir = true;
+
+  function trocarNivel(nome) {
+    nomeNivel = nome;
+    nivel = NIVEIS[nome];
+    aplicarSombra();
+    larg = 0;
+    redimensionar();
+    folga = 6;                                              // os primeiros quadros depois da troca não contam
+  }
+
+  /** Decide a partir da mediana de uma sequência de quadros: desce um nível (ou direto ao último, se estiver
+      muito lento), sobe um nível se sobrou fôlego depois de uma descida, ou desiste do 3D no último nível. */
+  function avaliar(mediana, total) {
+    const i = ORDEM.indexOf(nomeNivel), ultimoNivel = ORDEM.length - 1;
+    if (mediana > muitoLento || (total >= 40 && mediana > lento)) {
+      amostras.length = 0;
+      if (i < ultimoNivel) {
+        if (subiu) podeSubir = false;                       // subiu e não aguentou: fica neste nível de vez
+        trocarNivel(ORDEM[mediana > muitoLento * 1.6 ? ultimoNivel : i + 1]);
+      } else if (mediana > muitoLento && opcoes.aoDesistir) {
+        opcoes.aoDesistir('lento');
+      }
+    } else if (total >= 40) {
+      amostras.length = 0;
+      if (podeSubir && i > nivelInicial && mediana < periodo * 1.15) {   // a queda foi passageira
+        subiu = true;
+        trocarNivel(ORDEM[i - 1]);
+      }
     }
   }
 
@@ -996,9 +1070,7 @@ export async function criarCasa3D(tela, opcoes = {}) {
           amostras.push(dt);
           const total = amostras.length;
           if (total >= 12) {                                // reage rápido se estiver muito lento; com calma se for por pouco
-            const mediana = amostras.slice().sort((x, y) => x - y)[total >> 1];
-            if (mediana > 45 || (total >= 45 && mediana > 30)) { amostras.length = 0; rebaixar(mediana); }
-            else if (total >= 45) amostras.length = 0;
+            avaliar(amostras.slice().sort((x, y) => x - y)[total >> 1], total);
           }
         }
       }
@@ -1016,6 +1088,11 @@ export async function criarCasa3D(tela, opcoes = {}) {
   await pausa();
   if (renderer.compileAsync) await renderer.compileAsync(cena, camera);     // compila os shaders sem travar a página
   await pausa();
+  if (adaptar) {
+    periodo = await medirPeriodo();
+    lento = Math.max(periodo * 1.5, 22);
+    muitoLento = Math.max(periodo * 2.5, 45);
+  }
 
   return {
     /** Informa a etapa desejada (0 a 6). Com `jaVai`, pula direto, sem transição. */
@@ -1027,12 +1104,22 @@ export async function criarCasa3D(tela, opcoes = {}) {
     redimensionar,
     /** Desenha imediatamente (usado na primeira imagem). */
     desenhar() { sujo = true; quadro(performance.now()); },
-    info: () => ({ nivel: nomeNivel, pecas: pecas.length, chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, texturas: renderer.info.memory.textures, geometrias: renderer.info.memory.geometries, etapa: atual }),
+    /** Para conferir no console (abra o site com ?casa=auto): r3Casa.info() */
+    info: () => ({
+      nivel: nomeNivel,
+      dpr: dprAtual,
+      pixels: Math.round(larg * alt * dprAtual * dprAtual),
+      periodo: Math.round(periodo * 10) / 10,
+      pecas: pecas.length,
+      chamadas: renderer.info.render.calls,
+      triangulos: renderer.info.render.triangles,
+      etapa: atual,
+    }),
     /** Libera tudo: geometrias, materiais, texturas e o contexto gráfico. */
     destruir() {
       vivo = false;
       tela.removeEventListener('webglcontextlost', perdeu);
-      for (const lote of Object.values(LOTES)) { cena.remove(lote.malha); lote.malha.dispose(); }
+      for (const lote of listaLotes) { cena.remove(lote.malha); lote.malha.dispose(); }
       for (const x of descartaveis) x.dispose();
       if (s.map) s.map.dispose();
       renderer.dispose();

@@ -197,7 +197,9 @@ function iniciarObraViva() {
   const fotos = $$('[data-casa-foto]', raiz);
   let tela = $('[data-casa-tela]', raiz);
   const umaColuna = window.matchMedia('(max-width: 900px)');
-  const pedido = new URLSearchParams(window.location.search).get('casa'); // teste: ?casa=foto | alto | medio | baixo
+  // teste: ?casa=foto (só imagens) | alto | medio | baixo | minimo (nível fixo) | auto (nível automático).
+  // Com qualquer ?casa=, a casa 3D fica em window.r3Casa para conferir no console: r3Casa.info()
+  const pedido = new URLSearchParams(window.location.search).get('casa');
 
   /* --- Medidas: lidas uma vez e guardadas; a rolagem depois só consulta window.scrollY --- */
   let ancoras = [];   // [posição da rolagem, etapa]
@@ -285,7 +287,7 @@ function iniciarObraViva() {
     if (carregando || casa || !tela || movimentoReduzido.matches || pedido === 'foto') return;
     if (!window.WebGL2RenderingContext || (navigator.connection && navigator.connection.saveData)) return;
     carregando = true;
-    const forcado = ['alto', 'medio', 'baixo'].includes(pedido);
+    const forcado = ['alto', 'medio', 'baixo', 'minimo'].includes(pedido);
     const montar = () => import('./casa3d.js')
       .then((m) => m.criarCasa3D(tela, {
         nivel: forcado ? pedido : m.escolherNivel(),
@@ -303,6 +305,7 @@ function iniciarObraViva() {
           return;
         }
         casa = nova;
+        if (pedido) window.r3Casa = casa;                       // só em teste, para r3Casa.info() no console
         casa.definir(etapa, true);
         casa.desenhar();
         prancha.classList.add('prancha--3d');
