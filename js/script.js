@@ -93,6 +93,19 @@ const $$ = (seletor, raiz = document) => [...raiz.querySelectorAll(seletor)];
 const limitar = (v, min = 0, max = 1) => Math.min(Math.max(v, min), max);
 const movimentoReduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
 const linkZap = (msg) => `https://wa.me/${EMPRESA.whatsapp}?text=${encodeURIComponent(msg)}`;
+/** Cria um elemento com classe e texto opcionais. */
+const el = (tag, classe = '', texto = '') => {
+  const e = document.createElement(tag);
+  if (classe) e.className = classe;
+  if (texto) e.textContent = texto;
+  return e;
+};
+/** Lista de pares [rótulo, valor] → filhos de um <dl> (pares sem valor ficam de fora). */
+const dadosDl = (pares) => pares.filter(([, v]) => v).map(([k, v]) => {
+  const d = el('div');
+  d.append(el('dt', '', k), el('dd', '', v));
+  return d;
+});
 
 /** src/srcset de uma foto do Unsplash ou de uma foto local. */
 function fontes(foto) {
@@ -124,28 +137,47 @@ function agendar(motivo) {
   quadroAgendado = true;
   requestAnimationFrame((agora) => {
     quadroAgendado = false;
-    if (rolou) { rolou = false; aoRolar.forEach((fn) => fn()); }
+    if (rolou) {
+      rolou = false;
+      aoRolar.forEach((fn) => seguro(fn));
+    }
     let continua = false;
-    aoAnimar.forEach((fn) => { if (fn(agora)) continua = true; });
+    aoAnimar.forEach((fn) => {
+      if (seguro(fn, agora)) continua = true;
+    });
     if (continua) agendar('animar');
   });
+}
+/** Uma função com erro não pode parar as outras do mesmo quadro. */
+function seguro(fn, ...args) {
+  try {
+    return fn(...args);
+  } catch (erro) {
+    console.error('[R3]', erro);
+    return false;
+  }
 }
 window.addEventListener('scroll', agendar, { passive: true });
 window.addEventListener('resize', agendar);
 
 /* ---------- Dados da empresa na página ---------- */
+const novaAba = { target: '_blank', rel: 'noopener' };
+const LINKS = {
+  whatsapp: (a) => ({ href: linkZap(a.dataset.msg || EMPRESA.mensagemPadrao), ...novaAba }),
+  telefone: () => ({ href: `tel:+${EMPRESA.whatsapp}` }),
+  email: () => ({ href: `mailto:${EMPRESA.email}` }),
+  instagram: () => ({ href: EMPRESA.instagramUrl, ...novaAba }),
+};
 function preencherEmpresa() {
-  $$('[data-empresa]').forEach((el) => { const v = EMPRESA[el.dataset.empresa]; if (v) el.textContent = v; });
-  $$('[data-link]').forEach((a) => {
-    const tipo = a.dataset.link;
-    if (tipo === 'whatsapp') Object.assign(a, { href: linkZap(a.dataset.msg || EMPRESA.mensagemPadrao), target: '_blank', rel: 'noopener' });
-    if (tipo === 'telefone') a.href = `tel:+${EMPRESA.whatsapp}`;
-    if (tipo === 'email') a.href = `mailto:${EMPRESA.email}`;
-    if (tipo === 'instagram') Object.assign(a, { href: EMPRESA.instagramUrl, target: '_blank', rel: 'noopener' });
+  $$('[data-empresa]').forEach((e) => {
+    const v = EMPRESA[e.dataset.empresa];
+    if (v) e.textContent = v;
   });
+  $$('[data-link]').forEach((a) => Object.assign(a, LINKS[a.dataset.link]?.(a)));
   const mapa = $('[data-mapa]');
   if (mapa) mapa.src = `https://maps.google.com/maps?q=${encodeURIComponent(EMPRESA.mapa)}&z=15&output=embed`;
-  $$('[data-ano]').forEach((el) => { el.textContent = new Date().getFullYear(); });
+  const ano = new Date().getFullYear();
+  $$('[data-ano]').forEach((e) => { e.textContent = ano; });
 }
 
 /* ---------- Abertura: a casa é construída conforme a rolagem ----------
@@ -171,7 +203,8 @@ function iniciarObraViva() {
   let ancoras = [];   // [posição da rolagem, etapa]
   let faixas = [];    // [topo, base] de cada texto, na página
   let fim = 0, linha = 0, remedir = true;
-  let modoPalco = false;                                         // celular: palco preso, uma etapa por vez (ver "Palco" no style.css)
+  // celular: palco preso, uma etapa por vez (ver "Palco" no style.css)
+  let modoPalco = false;
   const medir = () => {
     const y = window.scrollY, h = window.innerHeight;
     const raizR = raiz.getBoundingClientRect();
@@ -188,7 +221,10 @@ function iniciarObraViva() {
       return;
     }
     linha = h * (umaColuna.matches ? 0.7 : 0.55);                // linha de leitura
-    faixas = fases.map((f) => { const r = f.getBoundingClientRect(); return [r.top + y, r.bottom + y]; });
+    faixas = fases.map((f) => {
+      const r = f.getBoundingClientRect();
+      return [r.top + y, r.bottom + y];
+    });
     // a obra só começa quando a casa já está à vista (no celular ela fica abaixo do título)
     const topoCasa = umaColuna.matches ? abertura.getBoundingClientRect().bottom + y : raizR.top + y;
     const inicio = Math.max(0, topoCasa + prancha.offsetHeight * 0.55 - h);
@@ -203,13 +239,19 @@ function iniciarObraViva() {
     if (y <= ancoras[0][0]) return 0;
     for (let i = 1; i < ancoras.length; i++) {
       const [y1, e1] = ancoras[i];
-      if (y < y1) { const [y0, e0] = ancoras[i - 1]; return e0 + ((y - y0) / (y1 - y0)) * (e1 - e0); }
+      if (y < y1) {
+        const [y0, e0] = ancoras[i - 1];
+        return e0 + ((y - y0) / (y1 - y0)) * (e1 - e0);
+      }
     }
     return ancoras[ancoras.length - 1][1];
   };
 
   /* --- Imagens prontas: capa enquanto o 3D carrega e alternativa leve quando não há 3D --- */
-  const fonteFoto = (k) => ({ src: `img/casa/etapa-${k}-1280.webp`, srcset: `img/casa/etapa-${k}-640.webp 640w, img/casa/etapa-${k}-1280.webp 1280w` });
+  const fonteFoto = (k) => ({
+    src: `img/casa/etapa-${k}-1280.webp`,
+    srcset: `img/casa/etapa-${k}-640.webp 640w, img/casa/etapa-${k}-1280.webp 1280w`,
+  });
   let etapaFoto = 0, camada = 0;
   const mostrarFoto = (k) => {
     if (k === etapaFoto) return;
@@ -231,7 +273,8 @@ function iniciarObraViva() {
     if (!casa) return;
     casa.destruir();
     casa = null;
-    const nova = tela.cloneNode();                                // o contexto gráfico foi liberado: a tela antiga não serve mais
+    // o contexto gráfico foi liberado: a tela antiga não serve mais
+    const nova = tela.cloneNode();
     tela.replaceWith(nova);
     tela = nova;
     prancha.classList.remove('prancha--3d');
@@ -248,27 +291,41 @@ function iniciarObraViva() {
         nivel: forcado ? pedido : m.escolherNivel(),
         adaptar: !forcado,
         exigirGpu: !forcado,
-        aoDesistir: (motivo) => { console.info(`[R3] Casa 3D desligada (${motivo}); ficam as imagens.`); desligar3D(); },
+        aoDesistir: (motivo) => {
+          console.info(`[R3] Casa 3D desligada (${motivo}); ficam as imagens.`);
+          desligar3D();
+        },
       }))
       .then((nova) => {
         carregando = false;
-        if (movimentoReduzido.matches) { nova.destruir(); return; }
+        if (movimentoReduzido.matches) {
+          nova.destruir();
+          return;
+        }
         casa = nova;
         casa.definir(etapa, true);
         casa.desenhar();
         prancha.classList.add('prancha--3d');
         agendar();
       })
-      .catch((erro) => { carregando = false; console.info('[R3] Casa 3D indisponível; ficam as imagens.', erro); });
+      .catch((erro) => {
+        carregando = false;
+        console.info('[R3] Casa 3D indisponível; ficam as imagens.', erro);
+      });
     // espera a página terminar de carregar e o navegador ficar livre: o 3D nunca atrasa o resto
-    const livre = () => (window.requestIdleCallback ? window.requestIdleCallback(montar, { timeout: 1500 }) : setTimeout(montar, 200));
+    const livre = () => (window.requestIdleCallback
+      ? window.requestIdleCallback(montar, { timeout: 1500 })
+      : setTimeout(montar, 200));
     if (document.readyState === 'complete') livre(); else window.addEventListener('load', livre, { once: true });
   };
 
   /* --- A cada rolagem: etapa e textos (só mexe na página quando algo muda) --- */
   const ativas = fases.map(() => false);
   const atualizar = () => {
-    if (remedir) { remedir = false; medir(); }
+    if (remedir) {
+      remedir = false;
+      medir();
+    }
     const y = window.scrollY, h = window.innerHeight;
     if (y > fim + h) return;                                      // a abertura já ficou para trás
     etapa = etapaDaRolagem(y);
@@ -278,32 +335,41 @@ function iniciarObraViva() {
       // etapa 0–1 → fase 1, …, 4–5 → fase 5, 5–6 → "A chave é sua."
       const ativa = Math.min(fases.length - 1, Math.floor(etapa + 0.001));
       fases.forEach((f, i) => {
-        if ((i === ativa) !== ativas[i]) { ativas[i] = i === ativa; f.classList.toggle('ativa', ativas[i]); }
+        if ((i === ativa) !== ativas[i]) {
+          ativas[i] = i === ativa;
+          f.classList.toggle('ativa', ativas[i]);
+        }
       });
       raiz.style.setProperty('--obra', (etapa / 6).toFixed(3));
       return;
     }
     faixas.forEach(([topo, base], i) => {
       const ativa = topo - y < linha && base - y > h * 0.2;
-      if (ativa !== ativas[i]) { ativas[i] = ativa; fases[i].classList.toggle('ativa', ativa); }
+      if (ativa !== ativas[i]) {
+        ativas[i] = ativa;
+        fases[i].classList.toggle('ativa', ativa);
+      }
     });
   };
   aoRolar.push(atualizar);
   aoAnimar.push((agora) => (casa ? casa.quadro(agora) : false));
 
+  const remedirJa = () => {
+    remedir = true;
+    agendar();
+  };
   window.addEventListener('resize', () => { remedir = true; });
-  if (window.ResizeObserver) new ResizeObserver(() => { remedir = true; agendar(); }).observe(raiz);
-  window.addEventListener('load', () => { remedir = true; agendar(); }, { once: true });
+  if (window.ResizeObserver) new ResizeObserver(remedirJa).observe(raiz);
+  window.addEventListener('load', remedirJa, { once: true });
 
+  // o 3D só é pedido quando a abertura está na tela ou perto dela
+  let perto = false;
   const semMovimento = () => {
     document.documentElement.classList.toggle('no-movimento', movimentoReduzido.matches);
     if (movimentoReduzido.matches) desligar3D(); else if (perto) carregar3D();
   };
   movimentoReduzido.addEventListener('change', semMovimento);
-  if (movimentoReduzido.matches) document.documentElement.classList.add('no-movimento');
-
-  // o 3D só é pedido quando a abertura está na tela ou perto dela
-  let perto = false;
+  document.documentElement.classList.toggle('no-movimento', movimentoReduzido.matches);
   if (window.IntersectionObserver) {
     new IntersectionObserver((entradas) => {
       perto = entradas[0].isIntersecting;
@@ -318,7 +384,10 @@ function iniciarPassos() {
   const lista = $('[data-passos]');
   if (!lista) return;
   const itens = $$('li', lista);
-  if (movimentoReduzido.matches) { itens.forEach((li) => li.classList.add('chegou')); return; }
+  if (movimentoReduzido.matches) {
+    itens.forEach((li) => li.classList.add('chegou'));
+    return;
+  }
   const vertical = window.matchMedia('(max-width: 1000px)');
   const atualizar = () => {
     const r = lista.getBoundingClientRect();
@@ -362,7 +431,10 @@ function iniciarDoca() {
   // links não couberem na barra (notebook com zoom, escala do Windows, fonte maior).
   const celular = matchMedia('(max-width: 960px)');
   const ajustarLargura = () => {
-    if (celular.matches) { doca.classList.add('compacta'); return; }
+    if (celular.matches) {
+      doca.classList.add('compacta');
+      return;
+    }
     doca.classList.remove('compacta');
     const cabe = linha.scrollWidth <= linha.clientWidth + 1;
     doca.classList.toggle('compacta', !cabe);
@@ -396,7 +468,11 @@ function iniciarDoca() {
 
   links.addEventListener('click', (e) => { if (e.target.closest('a')) abrir(false); });
   document.addEventListener('click', (e) => { if (!doca.contains(e.target)) abrir(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && links.classList.contains('aberto')) { abrir(false); botao.focus(); } });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !links.classList.contains('aberto')) return;
+    abrir(false);
+    botao.focus();
+  });
 
   // Marca a seção visível; no topo da página nenhuma fica marcada
   const ancoras = $$('a', links);
@@ -410,16 +486,25 @@ function iniciarDoca() {
     });
   }, { rootMargin: '-45% 0px -50% 0px' });
   ['inicio', 'orcamento', ...ancoras.map((a) => a.getAttribute('href').slice(1))]
-    .forEach((id) => { const s = document.getElementById(id); if (s) obs.observe(s); });
+    .forEach((id) => {
+      const secao = document.getElementById(id);
+      if (secao) obs.observe(secao);
+    });
 }
 
 /* ---------- Galeria ---------- */
 function criarGaleria() {
   const dialogo = $('#galeria');
   if (!dialogo) return undefined;
-  const foto = $('[data-foto]', dialogo);
-  const contador = $('[data-contador]', dialogo);
-  const miniaturas = $('[data-miniaturas]', dialogo);
+  const parte = (seletor) => $(seletor, dialogo);
+  const foto = parte('[data-foto]');
+  const contador = parte('[data-contador]');
+  const miniaturas = parte('[data-miniaturas]');
+  const ficha = {
+    titulo: parte('#galeria-titulo'), tipo: parte('[data-g-tipo]'), desc: parte('[data-g-desc]'),
+    dados: parte('[data-g-dados]'), servicos: parte('[data-g-servicos]'), blocoServicos: parte('.galeria__servicos'),
+    cta: parte('[data-g-cta]'), rolagem: parte('.galeria__ficha'),
+  };
   let obra = null;
   let indice = 0;
 
@@ -431,7 +516,10 @@ function criarGaleria() {
       contador.textContent = `${indice + 1} / ${obra.fotos.length}`;
       $$('button', miniaturas).forEach((b, n) => b.setAttribute('aria-current', n === indice));
     };
-    if (movimentoReduzido.matches || !dialogo.open) { trocar(); return; }
+    if (movimentoReduzido.matches || !dialogo.open) {
+      trocar();
+      return;
+    }
     foto.classList.add('trocando');
     setTimeout(() => {
       trocar();
@@ -442,24 +530,25 @@ function criarGaleria() {
 
   function abrir(o) {
     obra = o;
-    $('#galeria-titulo').textContent = obra.titulo;
-    $('[data-g-tipo]', dialogo).textContent = obra.tipo;
-    $('[data-g-desc]', dialogo).textContent = obra.descricao || '';
-    const dados = [['Cliente', obra.cliente], ['Local', obra.local], ['Área construída', obra.area], ['Duração', obra.duracao], ['Entrega', obra.entrega]]
-      .filter(([, v]) => v);
-    $('[data-g-dados]', dialogo).replaceChildren(...dados.map(([k, v]) => {
-      const d = document.createElement('div');
-      const dt = document.createElement('dt'); dt.textContent = k;
-      const dd = document.createElement('dd'); dd.textContent = v;
-      d.append(dt, dd); return d;
-    }));
+    ficha.titulo.textContent = obra.titulo;
+    ficha.tipo.textContent = obra.tipo;
+    ficha.desc.textContent = obra.descricao || '';
+    ficha.dados.replaceChildren(...dadosDl([
+      ['Cliente', obra.cliente],
+      ['Local', obra.local],
+      ['Área construída', obra.area],
+      ['Duração', obra.duracao],
+      ['Entrega', obra.entrega],
+    ]));
     const servicos = obra.servicos || [];
-    $('.galeria__servicos', dialogo).hidden = !servicos.length;
-    $('[data-g-servicos]', dialogo).replaceChildren(...servicos.map((s) => { const li = document.createElement('li'); li.textContent = s; return li; }));
-    $('[data-g-cta]', dialogo).href = linkZap(`Olá! Vi a obra "${obra.titulo}" no site da R3 e gostaria de um orçamento para algo parecido.`);
-    $('.galeria__ficha', dialogo).scrollTop = 0;
+    ficha.blocoServicos.hidden = !servicos.length;
+    ficha.servicos.replaceChildren(...servicos.map((s) => el('li', '', s)));
+    ficha.cta.href = linkZap(
+      `Olá! Vi a obra "${obra.titulo}" no site da R3 e gostaria de um orçamento para algo parecido.`,
+    );
+    ficha.rolagem.scrollTop = 0;
     miniaturas.replaceChildren(...obra.fotos.map(([src], n) => {
-      const b = document.createElement('button');
+      const b = el('button');
       b.type = 'button';
       b.setAttribute('aria-label', `Ver foto ${n + 1}`);
       b.append(criarImagem(src, '', { sizes: '72px' }));
@@ -471,16 +560,16 @@ function criarGaleria() {
     dialogo.showModal();
   }
 
-  $('[data-fechar]', dialogo).addEventListener('click', () => dialogo.close());
-  $('[data-anterior]', dialogo).addEventListener('click', () => mostrar(indice - 1));
-  $('[data-proxima]', dialogo).addEventListener('click', () => mostrar(indice + 1));
+  parte('[data-fechar]').addEventListener('click', () => dialogo.close());
+  parte('[data-anterior]').addEventListener('click', () => mostrar(indice - 1));
+  parte('[data-proxima]').addEventListener('click', () => mostrar(indice + 1));
   dialogo.addEventListener('click', (e) => { if (e.target === dialogo) dialogo.close(); });
   dialogo.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') mostrar(indice - 1);
     if (e.key === 'ArrowRight') mostrar(indice + 1);
   });
   let toqueX = null;
-  const palco = $('[data-palco]', dialogo);
+  const palco = parte('[data-palco]');
   palco.addEventListener('pointerdown', (e) => { toqueX = e.clientX; });
   palco.addEventListener('pointerup', (e) => {
     if (toqueX === null) return;
@@ -495,41 +584,37 @@ function criarGaleria() {
 function iniciarObras(galeria) {
   const lista = $('[data-obras]');
   if (!lista) return;
+  const icone = (classe, id) => {
+    const s = el('span', classe);
+    s.innerHTML = `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+    return s;
+  };
 
-  const el = (tag, classe, texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto) e.textContent = texto; return e; };
-
-  OBRAS.forEach((obra) => {
-    const li = el('li');
+  lista.append(...OBRAS.map((obra) => {
     const card = el('button', 'obra-card');
     card.type = 'button';
     card.setAttribute('aria-label', `${obra.titulo}, ${obra.tipo} em ${obra.local}: ver fotos e detalhes da obra`);
 
+    const [capa, legenda] = obra.fotos[0];
     const foto = el('div', 'obra-card__foto');
-    foto.append(criarImagem(obra.fotos[0][0], obra.fotos[0][1], {
-      sizes: '(min-width: 960px) 23rem, (min-width: 600px) 45vw, 92vw',
-      lazy: true,
-    }));
-    const qtd = el('span', 'obra-card__qtd');
-    qtd.innerHTML = '<svg aria-hidden="true"><use href="#i-fotos"/></svg>';
+    const qtd = icone('obra-card__qtd', 'i-fotos');
     qtd.append(`${obra.fotos.length} fotos`);
-    foto.append(qtd);
+    foto.append(criarImagem(capa, legenda, { sizes: '(min-width: 960px) 23rem, (min-width: 600px) 45vw, 92vw' }), qtd);
 
-    const texto = el('div', 'obra-card__texto');
     const info = el('div');
     info.append(el('p', 'obra-card__meta', `${obra.tipo} em ${obra.local}`), el('h3', '', obra.titulo));
-    const seta = el('span', 'obra-card__seta');
-    seta.innerHTML = '<svg aria-hidden="true"><use href="#i-seta"/></svg>';
-    texto.append(info, seta);
+    const texto = el('div', 'obra-card__texto');
+    texto.append(info, icone('obra-card__seta', 'i-seta'));
 
     const dados = el('dl', 'obra-card__dados');
-    [['Área', obra.area], ['Duração', obra.duracao], ['Entrega', obra.entrega]].filter(([, v]) => v).forEach(([k, v]) => {
-      const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); dados.append(d);
-    });
+    dados.append(...dadosDl([['Área', obra.area], ['Duração', obra.duracao], ['Entrega', obra.entrega]]));
+
     card.append(foto, texto, dados);
     card.addEventListener('click', () => galeria.abrir(obra));
+    const li = el('li');
     li.append(card);
-    lista.append(li);
-  });
+    return li;
+  }));
 }
 
 /* ---------- Carrosséis do celular (serviços e obras): contador + régua ----------
@@ -537,8 +622,7 @@ function iniciarObras(galeria) {
    Aqui só se cria a régua embaixo de cada uma e ela acompanha o arraste. */
 function iniciarCarrosseis() {
   $$('[data-carrossel]').forEach((lista) => {
-    const regua = document.createElement('div');
-    regua.className = 'carrossel-regua';
+    const regua = el('div', 'carrossel-regua');
     regua.setAttribute('aria-hidden', 'true');
     regua.innerHTML = '<output><strong>01</strong> / 00</output><div><span></span></div>';
     lista.after(regua);
@@ -558,7 +642,11 @@ function iniciarCarrosseis() {
       contador.innerHTML = `<strong>${dois(atual)}</strong> / ${dois(itens.length)}`;
       barra.style.setProperty('--p', Math.max(p, 1 / itens.length).toFixed(3));
     };
-    const pedir = () => { if (!agendado) { agendado = true; requestAnimationFrame(atualizar); } };
+    const pedir = () => {
+      if (agendado) return;
+      agendado = true;
+      requestAnimationFrame(atualizar);
+    };
     lista.addEventListener('scroll', pedir, { passive: true });
     window.addEventListener('resize', pedir);
     if (window.ResizeObserver) new ResizeObserver(pedir).observe(lista);
@@ -576,11 +664,15 @@ function iniciarFormulario() {
     tipo: (v) => Boolean(v) || 'Escolha o tipo de obra.',
     cidade: (v) => v.trim().length >= 2 || 'Informe a cidade da obra.',
   };
-  const validar = (nome, valor) => { const r = regras[nome](valor || ''); return r === true ? '' : r; };
+  const validar = (nome, valor) => {
+    const r = regras[nome](valor || '');
+    return r === true ? '' : r;
+  };
   const marcarErro = (nome, msg = '') => {
     $(`#erro-${nome}`).textContent = msg;
     const campo = form.elements[nome];
-    (campo instanceof RadioNodeList ? [...campo] : [campo]).forEach((c) => c.setAttribute('aria-invalid', Boolean(msg)));
+    const campos = campo instanceof RadioNodeList ? [...campo] : [campo];
+    campos.forEach((c) => c.setAttribute('aria-invalid', Boolean(msg)));
   };
 
   form.telefone.addEventListener('input', () => {
@@ -604,24 +696,30 @@ function iniciarFormulario() {
       (c instanceof RadioNodeList ? c[0] : c).focus();
       return;
     }
-    const mensagem = [
+    const sobre = dados.mensagem.trim();
+    const link = linkZap([
       'Olá! Quero um orçamento com a R3 Construções.', '',
       `Nome: ${dados.nome.trim()}`,
       `WhatsApp: ${dados.telefone}`,
       `Tipo de obra: ${dados.tipo}`,
       `Cidade: ${dados.cidade.trim()}`,
-      dados.mensagem.trim() ? `Sobre a obra: ${dados.mensagem.trim()}` : null,
-    ].filter((linha) => linha !== null).join('\n');
+      ...(sobre ? [`Sobre a obra: ${sobre}`] : []),
+    ].join('\n'));
 
-    const aba = window.open(linkZap(mensagem), '_blank');
-    if (aba) aba.opener = null; else window.location.href = linkZap(mensagem);
+    const aba = window.open(link, '_blank');
+    if (aba) aba.opener = null; else window.location.href = link;
     $('[data-aviso]').textContent = 'O WhatsApp abriu com o seu pedido. Toque em enviar para concluir.';
   });
 }
 
 /* ---------- Início: cada parte roda isolada (um erro não derruba o resto) ---------- */
 function rodar(nome, fn) {
-  try { return fn(); } catch (erro) { console.error(`[R3] Falha em ${nome}:`, erro); return undefined; }
+  try {
+    return fn();
+  } catch (erro) {
+    console.error(`[R3] Falha em ${nome}:`, erro);
+    return undefined;
+  }
 }
 rodar('dados da empresa', preencherEmpresa);
 rodar('abertura', iniciarObraViva);
