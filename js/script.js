@@ -19,7 +19,7 @@ const EMPRESA = {
   // Mapa: o que digitaria na busca do Google Maps (endereço completo ou nome da empresa no Maps)
   mapa: 'R. Bate Couro, 258, Luziânia, GO',
   horario: 'Segunda a sexta, [8h às 18h]',
-  rtNome: '[Nome do engenheiro]',
+  rtNome: 'Rafael da Rocha Roriz',
   rtRegistro: 'CREA-GO [00000]',
   cnpj: '[00.000.000/0001-00]',
   mensagemPadrao: 'Olá! Vim pelo site da R3 Construções e gostaria de um orçamento.',
