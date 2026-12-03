@@ -30,7 +30,7 @@ import {
    aniso: nitidez das texturas em ângulo · folhagem: detalhe da malha das plantas.
    As bordas são sempre suavizadas (MSAA): nas placas de vídeo de celular isso custa quase nada. */
 const NIVEIS = {
-  alto: { dpr: 3, pixels: 2.4e6, sombra: 2048, textura: 512, aniso: 8, folhagem: 2 },
+  alto: { dpr: 3, pixels: 3.2e6, sombra: 2048, textura: 512, aniso: 8, folhagem: 2 },
   medio: { dpr: 2, pixels: 1.3e6, sombra: 1024, textura: 256, aniso: 4, folhagem: 1 },
   baixo: { dpr: 1.5, pixels: 0.7e6, sombra: 1024, textura: 256, aniso: 2, folhagem: 1 },
   minimo: { dpr: 1, pixels: 0.4e6, sombra: 0, textura: 256, aniso: 1, folhagem: 1 },
@@ -628,9 +628,11 @@ function montarModelo(peca) {
   peca('liso', [X[0] - M - 0.02, X[0] + M + 0.02, 3.85, 3.89, Z[0] - M, Z[2] - M], [4.68, 4.74], { modo: 'z+', ...rufo });
   peca('liso', [X[0] - M - 0.02, X[1] - M, 3.85, 3.89, Z[0] - M - 0.02, Z[0] + M + 0.02], [4.68, 4.74], { modo: 'x+', ...rufo });
   peca('vidro', [X[0] - M + 0.05, X[1] - M, 3.89, 4.5, Z[2] - 0.012, Z[2] + 0.012], [4.72, 4.8], { linear: true, luz: 0 }); // guarda-corpo de vidro
-  peca('vidro', [X[0] - 0.012, X[0] + 0.012, 3.89, 4.5, Z[0] + M, Z[2]], [4.72, 4.8], { linear: true, luz: 0 });
+  peca('vidro', [X[0] - 0.012, X[0] + 0.012, 3.89, 4.5, Z[0], Z[2]], [4.72, 4.8], { linear: true, luz: 0 });
+  peca('vidro', [X[0] + 0.012, X[1] - M, 3.89, 4.5, Z[0] - 0.012, Z[0] + 0.012], [4.72, 4.8], { linear: true, luz: 0 }); // fundos do terraço
   peca('liso', [X[0] - M + 0.05, X[1] - M, 4.5, 4.53, Z[2] - 0.03, Z[2] + 0.03], [4.79, 4.83], { modo: 'x+', ...rufo });
-  peca('liso', [X[0] - 0.03, X[0] + 0.03, 4.5, 4.53, Z[0] + M, Z[2] + 0.03], [4.79, 4.83], { modo: 'z+', ...rufo });
+  peca('liso', [X[0] - 0.03, X[0] + 0.03, 4.5, 4.53, Z[0] - 0.03, Z[2] + 0.03], [4.79, 4.83], { modo: 'z+', ...rufo });
+  peca('liso', [X[0] - 0.03, X[1] - M, 4.5, 4.53, Z[0] - 0.03, Z[0] + 0.03], [4.79, 4.83], { modo: 'x+', ...rufo });
   for (const x of [-5.7, -2.0, 5.78]) peca('liso', [x - 0.05, x + 0.05, 2.02, 2.24, Z[2] + M, Z[2] + M + 0.09], [4.8, 4.84], { modo: 'c', cor: 0x18181a }); // arandelas
 
   // Paisagismo e área externa

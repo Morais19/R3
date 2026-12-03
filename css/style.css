@@ -524,17 +524,19 @@ html:not(.js) .doca__linha {
 /* ---------- 5. Abertura + obra subindo ----------
    A página rola normalmente. No computador a casa fica presa ao lado (sticky) enquanto os
    textos das fases passam; a rolagem constrói a casa (ver iniciarObraViva no script.js). */
+/* O texto fica alinhado à caixa do site (mesma margem da logo); a casa ocupa todo o resto da tela,
+   até a margem direita. Em tela grande a casa cresce em vez de sobrar espaço vazio. */
 .obra-viva {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  column-gap: clamp(2rem, 6vw, 6rem);
-  max-width: calc(var(--caixa) + var(--margem) * 2);
-  margin-inline: auto;
-  padding-inline: var(--margem);
+  grid-template-columns: minmax(0, min(34rem, 46%)) minmax(0, 1fr);
+  column-gap: clamp(2rem, 5vw, 5rem);
+  padding-left: max(var(--margem), (100% - var(--caixa)) / 2);
+  padding-right: var(--margem);
 }
 
 .abertura {
   grid-column: 1;
+  container-type: inline-size;   /* o título se mede pela largura da coluna (cqi) */
   min-height: calc(100svh - var(--doca-h));
   display: flex;
   flex-direction: column;
@@ -544,23 +546,10 @@ html:not(.js) .doca__linha {
   padding-block: 3rem 4rem;
 }
 
-.abertura__local {
-  display: inline-flex;
-  align-items: center;
-  gap: .6rem;
-  font-weight: 600;
-  color: var(--suave);
-}
-
-.abertura__local::before {
-  content: "";
-  width: 1.75rem;
-  height: 2px;
-  background: var(--tinta);
-}
-
+/* tamanho pela largura da coluna: a palavra mais longa do título sempre cabe, qualquer que seja o texto */
 .abertura h1 {
-  font-size: clamp(2.75rem, 6vw, 6.25rem);
+  width: 100%;
+  font-size: clamp(2.25rem, 11cqi, 5.5rem);
   font-stretch: 115%;
   letter-spacing: -0.05em;
   line-height: .9;
@@ -643,19 +632,21 @@ html:not(.js) .doca__linha {
   grid-row: 1 / span 2;
 }
 
+/* a prancha presa tem a altura da tela (menos a barra) e centraliza a casa nela */
 .prancha {
   position: sticky;
-  top: calc(var(--doca-h) + (100svh - var(--doca-h) - min(78svh, 40rem)) / 2);
-  margin-block: 2rem;
-  width: 100%;
-  max-width: 40rem;
-  justify-self: end;
+  top: var(--doca-h);
+  height: calc(100svh - var(--doca-h));
+  display: grid;
+  place-items: center;
 }
 
 /* só a maquete: o 3D tem fundo transparente */
+/* a casa ocupa a coluna inteira, limitada pela altura da tela */
 .prancha__area {
   position: relative;
   aspect-ratio: 640 / 520;
+  width: min(100%, (100svh - var(--doca-h) - 3rem) * 640 / 520);
 }
 
 /* imagens prontas (capa e alternativa sem 3D) e, por cima, a tela do 3D */
@@ -784,7 +775,7 @@ html:not(.js) .doca__linha {
   }
 
   .abertura h1 {
-    font-size: clamp(2.6rem, 12vw, 4.5rem);
+    font-size: clamp(2rem, 11cqi, 4.5rem);
   }
 
   .abertura__lead {
@@ -797,7 +788,13 @@ html:not(.js) .doca__linha {
 
   .prancha {
     position: static;
+    display: block;
+    height: auto;
     margin: 0 auto;
+  }
+
+  .prancha__area {
+    width: 100%;
   }
 
   .fases {
@@ -831,7 +828,7 @@ html:not(.js) .doca__linha {
     padding: .75rem 0 calc(1.5rem + env(safe-area-inset-bottom));
   }
 
-  /* a casa vai de borda a borda, mas encolhe em tela baixa para a legenda (~22rem com as margens) caber */
+  /* a casa vai de borda a borda, mas encolhe em tela baixa para a legenda (~25rem com as margens) caber */
   .js .prancha-trilho {
     grid-column: 1;
     grid-row: 1;
@@ -839,7 +836,7 @@ html:not(.js) .doca__linha {
   }
 
   .js .prancha {
-    width: min(100%, 36rem, (100svh - 22rem) * 640 / 520);
+    width: min(100%, 36rem, (100svh - 25rem) * 640 / 520);
     max-width: none;
   }
 
@@ -868,7 +865,7 @@ html:not(.js) .doca__linha {
     transform: scaleX(var(--obra, 0));
   }
 
-  /* legenda: as etapas ficam empilhadas no mesmo lugar e só a ativa aparece; a lista da etapa não cabe */
+  /* legenda: as etapas ficam empilhadas no mesmo lugar e só a ativa aparece, com a lista da etapa compacta */
   .js .fases {
     grid-column: 1;
     grid-row: 3;
@@ -897,11 +894,12 @@ html:not(.js) .doca__linha {
   }
 
   .js .fase h2 {
-    font-size: clamp(2rem, 9vw, 2.75rem);
+    font-size: clamp(1.9rem, 8.5vw, 2.6rem);
   }
 
   .js .fase p {
-    font-size: 1rem;
+    font-size: .9375rem;
+    line-height: 1.5;
   }
 
   .js .fase--final .botao {
@@ -909,7 +907,14 @@ html:not(.js) .doca__linha {
   }
 
   .js .fase__itens {
-    display: none;
+    margin-top: .2rem;
+    padding-top: .7rem;
+    gap: .4rem 1rem;
+    font-size: .8125rem;
+  }
+
+  .js .fase--final .fase__itens {
+    margin-bottom: 0;
   }
 }
 
@@ -1520,6 +1525,25 @@ html:not(.js) .doca__linha {
 
   .passos__n {
     font-size: 1.75rem;
+  }
+}
+
+/* Computador: a seção fica presa na tela por ~1,8 tela de rolagem e os passos acendem um a um nesse
+   trecho (ver iniciarPassos no script.js). No celular a lista é vertical e acompanha a leitura. */
+@media (min-width: 1001px) and (prefers-reduced-motion: no-preference) {
+  .js .processo {
+    height: 280svh;
+    padding-block: 0;
+    content-visibility: visible;   /* altura real desde o início: a seção presa não pode "pular" */
+  }
+
+  .js .processo__palco {
+    position: sticky;
+    top: 0;
+    min-height: 100svh;
+    display: grid;
+    align-content: center;
+    padding-block: calc(var(--doca-h) + 2rem) 3rem;
   }
 }
 
@@ -2743,6 +2767,43 @@ html:not(.js) .doca__linha {
 .rodape--simples .rodape__base {
   border-top: 0;
   padding-top: 2rem;
+}
+
+/* ---------- Voltar ao topo (celular e tablet) ----------
+   Botão redondo no canto, que aparece depois que a casa termina de subir (script.js). */
+.subir {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .subir {
+    position: fixed;
+    z-index: 55;
+    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    background: var(--tinta);
+    color: var(--papel);
+    border-radius: 50%;
+    box-shadow: 0 10px 24px -8px rgb(20 20 20 / .55), inset 0 0 0 1px rgb(255 255 255 / .08);
+    transition: opacity .3s var(--ease), translate .35s var(--ease), visibility .3s;
+  }
+
+  .subir svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    rotate: 180deg;
+  }
+
+  .subir--oculto {
+    opacity: 0;
+    translate: 0 1rem;
+    visibility: hidden;
+    pointer-events: none;
+  }
 }
 
 /* ---------- 17. Movimento (só quando o sistema permite) ---------- */

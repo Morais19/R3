@@ -18,7 +18,7 @@ const EMPRESA = {
   endereco: 'R. Bate Couro, 258, Luziânia-GO',
   // Mapa: o que digitaria na busca do Google Maps (endereço completo ou nome da empresa no Maps)
   mapa: 'R. Bate Couro, 258, Luziânia, GO',
-  horario: 'Segunda a sexta, [8h às 18h]',
+  horario: 'Segunda a sexta, 8h às 18h',
   rtNome: 'Rafael da Rocha Roriz',
   rtRegistro: 'CREA-GO [00000]',
   cnpj: '[00.000.000/0001-00]',
@@ -392,13 +392,27 @@ function iniciarPassos() {
     return;
   }
   const vertical = window.matchMedia('(max-width: 1000px)');
+  const secao = $('[data-processo]');
+  const palco = secao && $('.processo__palco', secao);
+  // no computador a seção fica presa (CSS); confere uma vez e de novo a cada mudança de tamanho
+  let presa = false;
+  const conferir = () => { presa = !!palco && getComputedStyle(palco).position === 'sticky'; };
+  conferir();
+  window.addEventListener('resize', conferir);
+
   const atualizar = () => {
-    const r = lista.getBoundingClientRect();
     const h = window.innerHeight;
+    const r = (presa ? secao : lista).getBoundingClientRect();
     if (r.bottom < -200 || r.top > h + 200) return;
     let p;
-    if (vertical.matches) p = limitar((h * 0.7 - r.top) / r.height);
-    else p = limitar((h * 0.85 - r.top) / (h * 0.45));
+    if (vertical.matches) {
+      p = limitar((h * 0.7 - r.top) / r.height);                // a linha acompanha a leitura
+    } else if (presa) {
+      // rolagem dentro da seção presa: começa logo que ela prende e termina um pouco antes de soltar
+      p = limitar((-r.top / Math.max(1, r.height - h) - 0.06) / 0.8);
+    } else {
+      p = limitar((h * 0.9 - r.top) / (h * 0.6));
+    }
     lista.style.setProperty('--p', p.toFixed(3));
     itens.forEach((li, i) => {
       const alvo = vertical.matches ? (li.offsetTop + 20) / r.height : i / itens.length + 0.02;
@@ -407,6 +421,32 @@ function iniciarPassos() {
   };
   aoRolar.push(atualizar);
   atualizar();
+}
+
+/* ---------- Voltar ao topo (celular e tablet) ----------
+   Aparece depois que a casa termina de subir, para não cobrir a animação. */
+function iniciarSubir() {
+  const botao = $('[data-subir]');
+  if (!botao) return;
+  const abertura = $('[data-obra-viva]');
+  let limite = 0;
+  const medir = () => {
+    limite = abertura
+      ? abertura.offsetTop + abertura.offsetHeight - window.innerHeight * 0.5
+      : window.innerHeight * 1.5;
+  };
+  medir();
+  window.addEventListener('resize', medir);
+  window.addEventListener('load', medir, { once: true });
+  let oculto = true;
+  aoRolar.push(() => {
+    const agora = window.scrollY < limite;
+    if (agora !== oculto) {
+      oculto = agora;
+      botao.classList.toggle('subir--oculto', oculto);
+    }
+  });
+  botao.addEventListener('click', () => botao.blur());
 }
 
 /* ---------- Doca: régua de progresso, seção atual e menu do celular ---------- */
@@ -728,6 +768,7 @@ rodar('dados da empresa', preencherEmpresa);
 rodar('abertura', iniciarObraViva);
 rodar('processo', iniciarPassos);
 rodar('doca', iniciarDoca);
+rodar('voltar ao topo', iniciarSubir);
 const galeria = rodar('galeria', criarGaleria) ?? { abrir: () => {} };
 rodar('obras', () => iniciarObras(galeria));
 rodar('carrosséis', iniciarCarrosseis);
