@@ -424,7 +424,7 @@ function iniciarPassos() {
 }
 
 /* ---------- Voltar ao topo (celular e tablet) ----------
-   Aparece depois que a casa termina de subir, para não cobrir a animação. */
+   Aparece quando a pessoa rola para cima, depois que a casa termina de subir (para não cobrir a animação). */
 function iniciarSubir() {
   const botao = $('[data-subir]');
   if (!botao) return;
@@ -438,13 +438,22 @@ function iniciarSubir() {
   medir();
   window.addEventListener('resize', medir);
   window.addEventListener('load', medir, { once: true });
-  let oculto = true;
+  // só aparece quando a pessoa começa a subir (rolando para baixo não faz falta); os ~24px de folga
+  // evitam piscar com rolagens trêmulas do dedo
+  let oculto = true, ultimoY = window.scrollY, acumulado = 0;
+  const mostrar = (visivel) => {
+    if (oculto === !visivel) return;
+    oculto = !visivel;
+    botao.classList.toggle('subir--oculto', oculto);
+  };
   aoRolar.push(() => {
-    const agora = window.scrollY < limite;
-    if (agora !== oculto) {
-      oculto = agora;
-      botao.classList.toggle('subir--oculto', oculto);
-    }
+    const y = Math.max(0, window.scrollY);
+    const delta = y - ultimoY;
+    ultimoY = y;
+    if (y < limite) { acumulado = 0; mostrar(false); return; }   // durante a casa e perto do topo
+    acumulado = Math.sign(delta) === Math.sign(acumulado) ? acumulado + delta : delta;
+    if (acumulado < -24) mostrar(true);
+    else if (acumulado > 24) mostrar(false);
   });
   botao.addEventListener('click', () => botao.blur());
 }

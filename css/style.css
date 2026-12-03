@@ -264,6 +264,95 @@ svg {
   color: var(--tinta);
 }
 
+/* Redes (WhatsApp, Instagram e e-mail): no rodapé (fundo preto) e na abertura (.redes--claro).
+   Ao passar o mouse, a cor de cada rede se espalha do centro do botão, ele sobe um pouco com um
+   brilho da mesma cor e o ícone dá um pulinho.
+   --rede: preenchimento · --rede-icone: cor do ícone por cima · --rede-sombra: cor do brilho */
+.redes {
+  display: flex;
+  gap: .5rem;
+}
+
+.redes a {
+  --rede: var(--laranja);
+  --rede-icone: var(--tinta);
+  --rede-sombra: rgb(254 105 3 / .45);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--escuro-borda);
+  border-radius: 50%;
+  color: var(--papel);
+  text-decoration: none;
+  transition: color .3s var(--ease), border-color .3s var(--ease), translate .35s var(--ease), box-shadow .35s var(--ease), scale .15s;
+}
+
+.redes--claro a {
+  border-color: var(--linha);
+  color: var(--tinta);
+}
+
+.redes a::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--rede);
+  scale: 0;
+  transition: scale .45s var(--ease);
+}
+
+.redes a[data-link="whatsapp"] {
+  --rede: var(--zap);
+  --rede-icone: #0b2e18;
+  --rede-sombra: rgb(37 211 102 / .45);
+}
+
+.redes a[data-link="instagram"] {
+  --rede: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 62%, #285aeb 95%);
+  --rede-icone: #fff;
+  --rede-sombra: rgb(214 36 159 / .45);
+}
+
+/* ".redes.redes": vale sobre regras gerais de links (ex.: ".rodape a:hover") */
+.redes.redes a:hover,
+.redes.redes a:focus-visible {
+  color: var(--rede-icone);
+  border-color: transparent;
+  translate: 0 -3px;
+  box-shadow: 0 12px 22px -10px var(--rede-sombra);
+}
+
+.redes a:hover::before,
+.redes a:focus-visible::before {
+  scale: 1;
+}
+
+.redes a:hover svg,
+.redes a:focus-visible svg {
+  animation: rede-pulo .55s var(--ease);
+}
+
+.redes a:active {
+  scale: .93;
+}
+
+.redes svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+@keyframes rede-pulo {
+  40% {
+    scale: 1.2;
+    rotate: -10deg;
+  }
+}
+
 /* ---------- 4. Doca: barra de navegação fixa no topo, com régua de progresso ----------
    Preta como o contato e o rodapé, presa no topo (sticky) e da largura da caixa do site.
    Some ao rolar para baixo e volta ao rolar para cima (.doca--oculta, script.js).
@@ -305,15 +394,17 @@ html:not(.js) .doca__linha {
   height: 6px;
   overflow: hidden;
   pointer-events: none;
+  /* traços grossos a cada 40px, finos a cada 8px e uma linha de base: marcas nítidas sobre o preto */
   background:
-    repeating-linear-gradient(90deg, rgb(255 255 255 / .22) 0 1px, transparent 1px 40px) bottom left / 100% 6px no-repeat,
-    repeating-linear-gradient(90deg, rgb(255 255 255 / .12) 0 1px, transparent 1px 8px) bottom left / 100% 3px no-repeat;
+    repeating-linear-gradient(90deg, rgb(255 255 255 / .6) 0 1px, transparent 1px 40px) bottom left / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, rgb(255 255 255 / .34) 0 1px, transparent 1px 8px) bottom left / 100% 3px no-repeat,
+    linear-gradient(rgb(255 255 255 / .2), rgb(255 255 255 / .2)) bottom left / 100% 1px no-repeat;
 }
 
 .doca__regua span {
   position: absolute;
   inset: auto 0 0;
-  height: 2px;
+  height: 3px;
   background: var(--laranja);
   transform-origin: left;
   transform: scaleX(var(--progresso, 0));
@@ -578,6 +669,21 @@ html:not(.js) .doca__linha {
   margin-top: .5rem;
   font-size: .9375rem;
   color: var(--suave);
+}
+
+/* última linha da abertura: dica de rolagem à esquerda e as redes à direita, na largura dos selos */
+.abertura__base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+  width: 100%;
+  max-width: 36rem;
+}
+
+.abertura__base .abertura__dica {
+  margin-top: 0;
 }
 
 /* Selos: três garantias numa régua, no estilo da ficha da empresa */
@@ -2190,33 +2296,6 @@ html:not(.js) .doca__linha {
 
 .rodape__marca p {
   line-height: 1.55;
-}
-
-.rodape__redes {
-  display: flex;
-  gap: .5rem;
-}
-
-.rodape__redes a {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 1px solid var(--escuro-borda);
-  border-radius: 50%;
-  color: var(--papel);
-  transition: background-color .2s, border-color .2s, color .2s;
-}
-
-.rodape__redes a:hover {
-  background: var(--papel);
-  border-color: var(--papel);
-  color: var(--tinta);
-}
-
-.rodape__redes svg {
-  width: 1.15rem;
-  height: 1.15rem;
 }
 
 .rodape h2 {
