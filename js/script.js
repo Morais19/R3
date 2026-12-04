@@ -346,8 +346,13 @@ function iniciarObraViva() {
       raiz.style.setProperty('--obra', (etapa / 6).toFixed(3));
       return;
     }
-    faixas.forEach(([topo, base], i) => {
-      const ativa = topo - y < linha && base - y > h * 0.2;
+    // só uma etapa acesa por vez: a última cujo texto já passou da linha de leitura. É a mesma régua
+    // das âncoras (o texto i chega à linha quando a casa chega à etapa i), então texto e casa andam juntos.
+    let atual = -1;
+    faixas.forEach(([topo], i) => { if (topo - y < linha) atual = i; });
+    if (atual >= 0 && faixas[atual][1] - y <= h * 0.2) atual = -1;  // o texto já saiu por cima
+    faixas.forEach((_, i) => {
+      const ativa = i === atual;
       if (ativa !== ativas[i]) {
         ativas[i] = ativa;
         fases[i].classList.toggle('ativa', ativa);

@@ -318,6 +318,12 @@ svg {
   --rede-sombra: rgb(214 36 159 / .45);
 }
 
+.redes a[data-link="email"] {
+  --rede: #ea4335;
+  --rede-icone: #fff;
+  --rede-sombra: rgb(234 67 53 / .45);
+}
+
 /* ".redes.redes": vale sobre regras gerais de links (ex.: ".rodape a:hover") */
 .redes.redes a:hover,
 .redes.redes a:focus-visible {

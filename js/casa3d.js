@@ -581,17 +581,17 @@ function montarModelo(peca) {
     peca('liso', [x0, x0 + w, N1, N1 + 0.03, Z[0] + M, Z[2] - M], [3.56 + i * 0.02, 3.64 + i * 0.02], { modo: 'z+', cor: i % 2 ? 0x1b1c1e : 0x202124, linear: true });
   }
 
-  esquadria('x', Z[2], 2.4, 5.6, N0, 2.55, 3, 3.7);              // sala
-  esquadria('x', BAL - M, 2.6, 5.4, 3.55, 5.7, 3, 3.74);         // suíte
-  esquadria('x', BAL - M, -1.1, 1.3, 4.5, 5.45, 2, 3.78);        // janela em fita
-  esquadria('z', X[1], 1.0, 3.0, N1, 5.6, 2, 3.82);              // porta do terraço
-  esquadria('z', X[1], -2.9, -1.3, 4.45, 5.5, 2, 3.85);
-  esquadria('z', X[0], -2.9, -1.1, 1.95, 2.5, 2, 3.87, 0.3);          // basculantes da garagem
-  esquadria('z', X[0], 1.1, 2.9, 1.95, 2.5, 2, 3.89, 0.3);
-
   /* ================= ETAPA 5 (4 → 5): acabamentos =================
      Chapisco, reboco e pintura não são peças: são frentes que descem pela fachada (ver materialObra). */
   const PORCELANATO = 0xe8e3d8;
+  // esquadrias depois do reboco, junto com a pintura ("Portas e janelas instaladas" é item do acabamento)
+  esquadria('x', Z[2], 2.4, 5.6, N0, 2.55, 3, 4.48);              // sala
+  esquadria('x', BAL - M, 2.6, 5.4, 3.55, 5.7, 3, 4.52);         // suíte
+  esquadria('x', BAL - M, -1.1, 1.3, 4.5, 5.45, 2, 4.56);        // janela em fita
+  esquadria('z', X[1], 1.0, 3.0, N1, 5.6, 2, 4.6);              // porta do terraço
+  esquadria('z', X[1], -2.9, -1.3, 4.45, 5.5, 2, 4.63);
+  esquadria('z', X[0], -2.9, -1.1, 1.95, 2.5, 2, 4.65, 0.3);          // basculantes da garagem
+  esquadria('z', X[0], 1.1, 2.9, 1.95, 2.5, 2, 4.67, 0.3);
   peca('obra', [-2.4, X[3] + M, 0, 0.27, Z[2] + M, 5.9], [4.3, 4.38], { modo: 'z+', linear: true });                // base da varanda
   peca('piso', [X[0] + M, X[3] - M, N0, N0 + 0.02, Z[0] + M, Z[2] - M], [4.36, 4.46], { modo: 'x+', cor: PORCELANATO, linear: true });
   peca('piso', [-2.4, X[3] + M, 0.27, 0.295, Z[2] + M, 5.9], [4.4, 4.48], { modo: 'x+', cor: PORCELANATO, linear: true });
@@ -600,7 +600,7 @@ function montarModelo(peca) {
 
   for (let i = 0; i < 4; i++) {                                                                   // proteção clara sobre a manta da cobertura
     const w = (X[3] - X[1] - T) / 4, x0 = X[1] + M + i * w;
-    peca('piso', [x0, x0 + w, N2 + 0.03, N2 + 0.07, Z[0] + M, BAL - T], [4.44 + i * 0.02, 4.52 + i * 0.02], { modo: 'z+', cor: 0xcfccc5, linear: true });
+    peca('piso', [x0, x0 + w, N2 + 0.03, N2 + 0.07, Z[0] + M, BAL - T], [3.78 + i * 0.02, 3.86 + i * 0.02], { modo: 'z+', cor: 0xcfccc5, linear: true });
   }
   for (let i = 0; i < 6; i++) {                                                                   // placas solares
     const x0 = 0.2 + (i % 3) * 1.15, z0 = -2.9 + Math.floor(i / 3) * 2.0;
@@ -620,13 +620,13 @@ function montarModelo(peca) {
   }
 
   const rufo = { cor: GRAFITE, linear: true };                                                    // rufos de metal
-  peca('liso', [X[1] - M - 0.02, X[3] + M + 0.02, TOPO, TOPO + 0.04, BAL - T - 0.02, BAL + 0.02], [4.66, 4.74], { modo: 'x+', ...rufo });
-  peca('liso', [X[1] - M - 0.02, X[3] + M + 0.02, TOPO, TOPO + 0.04, Z[0] - M - 0.02, Z[0] + M + 0.02], [4.66, 4.74], { modo: 'x+', ...rufo });
-  peca('liso', [X[1] - M - 0.02, X[1] + M + 0.02, TOPO, TOPO + 0.04, Z[0] + M, BAL - T], [4.68, 4.76], { modo: 'z+', ...rufo });
-  peca('liso', [X[3] - M - 0.02, X[3] + M + 0.02, TOPO, TOPO + 0.04, Z[0] + M, BAL - T], [4.68, 4.76], { modo: 'z+', ...rufo });
-  peca('liso', [X[0] - M - 0.02, X[1] - M, 3.85, 3.89, Z[2] - M - 0.02, Z[2] + M + 0.02], [4.68, 4.74], { modo: 'x+', ...rufo });
-  peca('liso', [X[0] - M - 0.02, X[0] + M + 0.02, 3.85, 3.89, Z[0] - M, Z[2] - M], [4.68, 4.74], { modo: 'z+', ...rufo });
-  peca('liso', [X[0] - M - 0.02, X[1] - M, 3.85, 3.89, Z[0] - M - 0.02, Z[0] + M + 0.02], [4.68, 4.74], { modo: 'x+', ...rufo });
+  peca('liso', [X[1] - M - 0.02, X[3] + M + 0.02, TOPO, TOPO + 0.04, BAL - T - 0.02, BAL + 0.02], [3.78, 3.86], { modo: 'x+', ...rufo });
+  peca('liso', [X[1] - M - 0.02, X[3] + M + 0.02, TOPO, TOPO + 0.04, Z[0] - M - 0.02, Z[0] + M + 0.02], [3.78, 3.86], { modo: 'x+', ...rufo });
+  peca('liso', [X[1] - M - 0.02, X[1] + M + 0.02, TOPO, TOPO + 0.04, Z[0] + M, BAL - T], [3.8, 3.88], { modo: 'z+', ...rufo });
+  peca('liso', [X[3] - M - 0.02, X[3] + M + 0.02, TOPO, TOPO + 0.04, Z[0] + M, BAL - T], [3.8, 3.88], { modo: 'z+', ...rufo });
+  peca('liso', [X[0] - M - 0.02, X[1] - M, 3.85, 3.89, Z[2] - M - 0.02, Z[2] + M + 0.02], [3.8, 3.86], { modo: 'x+', ...rufo });
+  peca('liso', [X[0] - M - 0.02, X[0] + M + 0.02, 3.85, 3.89, Z[0] - M, Z[2] - M], [3.8, 3.86], { modo: 'z+', ...rufo });
+  peca('liso', [X[0] - M - 0.02, X[1] - M, 3.85, 3.89, Z[0] - M - 0.02, Z[0] + M + 0.02], [3.8, 3.86], { modo: 'x+', ...rufo });
   peca('vidro', [X[0] - M + 0.05, X[1] - M, 3.89, 4.5, Z[2] - 0.012, Z[2] + 0.012], [4.72, 4.8], { linear: true, luz: 0 }); // guarda-corpo de vidro
   peca('vidro', [X[0] - 0.012, X[0] + 0.012, 3.89, 4.5, Z[0], Z[2]], [4.72, 4.8], { linear: true, luz: 0 });
   peca('vidro', [X[0] + 0.012, X[1] - M, 3.89, 4.5, Z[0] - 0.012, Z[0] + 0.012], [4.72, 4.8], { linear: true, luz: 0 }); // fundos do terraço
